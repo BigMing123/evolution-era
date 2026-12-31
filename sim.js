@@ -2,7 +2,7 @@
 const TAU=Math.PI*2,rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,
  dst=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),angd=(a,b)=>{let d=(b-a)%TAU;return d>Math.PI?d-TAU:d<-Math.PI?d+TAU:d},pick=a=>a[Math.random()*a.length|0];
 const WORLD=2900,TIDE=267,SURGE=30,// 每一级需要的经验（第 1→2 级 … 第 10→11 级），升到 3、6、9 级时各出现一次三选一
- XP_LV=[35,45,55,65,75,90,100,110,120,135],PICK_AT={3:'body',5:'skill',6:'body',9:'body'},MAPN=12;
+ XP_LV=[35,45,55,65,75,90,100,110,120,135],PICK_AT={3:'body',6:'body',9:'body'},MAPN=12;
 // 数值随等级递减增长：前 3 级全额，之后每级 35%
 const eff=l=>l<=3?l:3+(l-3)*.35;
 // ORG 只剩主动技能（由 skillsim.js 填入）；身体被动都在 passives.js
@@ -35,9 +35,11 @@ const MAPS=[
  {herb:['trilo',GN],star:['fish',null,'school'],omni:['ammo',GD],carn:['lobster'],elite:['ammo',RD],apex:['lobster',RD],lord:['lobster',VI],sk:['charge','nova','summon'],sea:'coral'},
  {herb:['fish',GN,'school'],star:['ammo',T],omni:['fish',GD],carn:['squid',null,'shoot'],elite:['lobster',T],apex:['squid',RD,'shoot'],lord:['squid',B],sk:['spit','charge'],sea:'grass'},
  {herb:['fish',null,'school'],star:['squid',B],omni:['lobster',GD],carn:['placo'],elite:['euryp',T],apex:['placo',RD],lord:['euryp',RD],sk:['charge','spit','nova'],sea:'shelf'}];
-let KIND={};const HPK=.19,ATKK=.075,TOUGH=n=>n<2?.94:1.16; // 每过一张图，敌人的血量、攻击各涨多少
+// 敌人也守同一条规则：第 6 图（50 级）起都是定型的动物，之前都是微生物；越往浅海身体越实
+const fitPath=(l,n)=>{l=l.slice(0,n<6?FIX-1:36);while(n>=6&&l.length<FIX){const c=pick(treeOptions(l));l.push(c.o===undefined?{p:c.p}:{p:c.p,o:c.o})}return l},geneAt=(l,n)=>({...pathGene(l),...(n>=6?{sol:clamp((n-5)/4,.25,1)}:{})});
+let KIND={};const HPK=.33,ATKK=.14,TOUGH=n=>[0,.88,.86,.94,1,.97,.9][n]||1+Math.max(0,n-6)*.055; // 每过一张图，敌人的血量、攻击各涨多少
 function setMap(n){G.map=n;G.base=(n-1)*10;const M=MAPS[n-1],prev=MAPS[Math.max(0,n-2)];KIND={};for(const k in ROLE){const L=M[k]||[prev.carn[0],prev.carn[1]];const R=ROLE[k];KIND[k]={...R,spr:L[0],tint:L[1]||undefined,shoot:L[2]==='shoot',school:k==='swarm'||L[2]==='school',diet:DIET[L[0]],
-  hp:R.hp*(1+HPK*(n-1))*TOUGH(n)};const K=KIND[k];if(GROWN[k]){const path=growPath(Math.min(36,Math.round((1.5+(n-1)*2.7)*GROWN[k]+(k==='lord'?4:k==='apex'?2:0))));K.spr='$'+k;K.gene=geneOf(path,1+Math.random()*9e4|0,Math.random()*8|0);K.tint=undefined;K.diet=K.gene.parts.map(w=>w.id);
+  hp:R.hp*(1+HPK*(n-1))*TOUGH(n)};const K=KIND[k];if(GROWN[k]){const path=growPath(Math.min(36,Math.round((1.5+(n-1)*2.7)*GROWN[k]+(k==='lord'?4:k==='apex'?2:0))));K.spr='$'+k;K.path=fitPath(path,n);K.gene=geneAt(K.path,n);K.tint=undefined;K.diet=K.gene.parts.map(w=>w.id);
    const f=tally(path);K.fx={};for(const q of EFX)if(f[q])K.fx[q]=Math.min(1.5,f[q])}else K.diet=K.diet.map(o=>OD[o])}KIND.lord.sk=M.sk}
 const G={sks:[],ps:[],zones:[],env:'calm',map:1,base:0,shots:[],us:[],food:[],fx:[],num:[],t:0,tide:TIDE,surge:0,nid:1,ev:[],p:null,lord:null,respawn:[],shake:0,hurt:0};
 const emit=(k,d)=>G.ev.push([k,d]);
@@ -53,13 +55,13 @@ function mk(kind,x,y){const K=KIND[kind],l=Math.round(rnd(K.cp[0],K.cp[1])),cp=M
  const u={id:G.nid++,kind,K,x,y,vx:0,vy:0,a:rnd(TAU),cp,hp,mhp:hp,sj:rnd(.95,1.05),org:{},off:{},ph:rnd(TAU),think:rnd(.4),mx:0,my:0,go:.4,wa:rnd(TAU),
   cd:0,wind:0,windT:0,rec:0,ch:2,rc:0,dash:0,inv:0,stun:0,slow:0,flash:0,hung:rnd(.7),calm:0,grab:null,by:null,tgt:null,flee:null,seen:0,xp:0,open:0,last:0,sk:3,fl:1};
  u.fx=K.fx||{};if(HARD[K.spr]||K.gene&&K.gene.parts.some(w=>w.id==='甲片'))u.hard=1;u.s=sizeOf(u);G.us.push(u);return u}
-function mkPlayer(save){const u=mk('herb',0,0);Object.assign(u,{player:true,kind:'player',K:{spr:'cell',sp:248,diet:[]},a:0,sj:1,xp:0,picks:0,pq:[],done:0,diet:{},kills:0,born:G.t,hard:0,lv:G.base+1,org:{},path:save?.path?save.path.slice():[],hung:0,acd:{},tk:{},wd:0,rageT:0,svT:0});if(save?.act)u.org.act={...save.act};u.fx=tally(u.path);u.hp=u.mhp=100;stats(u);u.hp=u.mhp;u.s=u.sT;G.p=u;return u}
+function mkPlayer(save){const u=mk('herb',0,0);Object.assign(u,{player:true,kind:'player',K:{spr:'cell',sp:248,diet:[]},a:0,sj:1,xp:0,picks:0,pq:[],done:0,diet:{},kills:0,born:G.t,hard:0,lv:G.base+1,org:{},path:save?.path?save.path.slice():[],hung:0,acd:{},tk:{},wd:0,rageT:0,svT:0});if(save?.act)u.org.act={...save.act};u.fat=save?.fat||0;u.fx=tally(u.path);u.hp=u.mhp=100;stats(u);u.hp=u.mhp;u.s=u.sT;G.p=u;return u}
 // F：某种被动叠了几份；V：叠完后的数值
 const F=(u,k)=>u.fx?.[k]||0,V=(u,k)=>{const n=u.fx?.[k];return n?PV[k].v(Math.min(n,PV[k].cap)):0};
 // 战斗力 = 1 + 每级器官 3 点 + 每张图的关键器官 1 点；受损器官暂时扣分
 // 等级靠经验一级一级升，和器官无关
 const fullPower=u=>u.lv,power=fullPower;
-function stats(u){const f=u.hp/u.mhp;u.cp=power(u);u.mhp=(100+(lvl(u)-1)*25/9)*(1+V(u,'hp'));u.hp=Math.min(u.mhp,f*u.mhp);u.sT=sizeOf(u)}
+function stats(u){const f=u.hp/u.mhp;u.cp=power(u);u.mhp=(100+(lvl(u)-1)*25/9)*(1+V(u,'hp'))+(u.fat||0);u.hp=Math.min(u.mhp,f*u.mhp);u.sT=sizeOf(u)}
 const jetK=u=>1+V(u,'hst');
 // 等级压制：差 1 级以内不影响；低打高伤害越来越小，高打低越来越疼（差 6 级：约五分之一 / 两倍）
 const gapOf=(a,b)=>lvl(a)-lvl(b);
@@ -94,7 +96,7 @@ function spot(far=0,cx=0,cy=0){for(let i=0;i<30;i++){const a=rnd(TAU),r=Math.sqr
 function school(first){const cz=G.env==='cold'&&Math.random()<.55&&G.zones.length?pick(G.zones):null,p=cz?{x:cz.x+rnd(-.6,.6)*cz.r,y:cz.y+rnd(-.6,.6)*cz.r}:spot(first?0:900,G.p?.x,G.p?.y),n=6+rnd(5)|0,a=rnd(TAU),b=rnd(-.3,.3);let x=p.x,y=p.y,h=a;for(let i=0;i<n;i++){h+=b;x+=Math.cos(h)*rnd(55,85);y+=Math.sin(h)*rnd(55,85);
   G.food.push({t:0,spr:pick(G.map<5?['pen1','pen2','pen3']:G.map<9?['egg','pen2','egg']:['leaf','egg','leaf']),x:x+rnd(-14,14),y:y+rnd(-14,14),a:h+rnd(-.35,.35),s:rnd(.75,1.1),xp:2,hp:2,w:rnd(TAU)})}}
 function crumb(x,y,big){const s=big?pick(['deb1','deb2']):pick(['deb3','deb4']);G.food.push({t:1,spr:s,x,y,a:rnd(TAU),s:rnd(.7,1),xp:big?4:2,hp:big?8:3,w:rnd(TAU),vx:rnd(-40,40),vy:rnd(-40,40)})}
-function reset(n=1){setMap(n);mkZones();G.sks.length=G.ps.length=0;G.shots.length=G.us.length=G.food.length=G.fx.length=G.num.length=G.respawn.length=0;G.tide=TIDE;G.surge=0;G.surgeT=0;G.lord=null;G.hurt=0;
+function reset(n=1){setMap(n);JOBS.length=0;XD=[];mkZones();G.sks.length=G.ps.length=0;G.shots.length=G.us.length=G.food.length=G.fx.length=G.num.length=G.respawn.length=0;G.tide=TIDE;G.surge=0;G.surgeT=0;G.lord=null;G.hurt=0;
  for(let i=0;i<30;i++)school(1);for(let i=0;i<55;i++){const p=spot();crumb(p.x,p.y,Math.random()<.5)}
  for(const k in KIND){const K=KIND[k];let c=null;for(let i=0;i<K.n;i++){let p=spot(k==='herb'||k==='star'||k==='swarm'?260:k==='omni'?500:950);if(K.school){c=i%8?c||p:p;p={x:c.x+rnd(-120,120),y:c.y+rnd(-120,120)}}mk(k,p.x,p.y)}}
  for(let i=0;i<7;i++)G.food.push({t:0,spr:G.map<5?'pen2':G.map<9?'egg':'leaf',x:230+i*62,y:120+Math.sin(i*.5)*70,a:.3-i*.12,s:1,xp:2,hp:2,w:i})}
@@ -111,12 +113,12 @@ function hurt(u,by,base,o={}){if(u.dead||u.inv>0)return 0;if(u.dash>0){if(u.play
  if(!o.flat){if(u.rec>0||(u.wind>0&&u.windT>.3)){m=1.8;c='#ffd166';tag='核心 '}else if(front<-.35){m=1.4;c='#ff9d7a';tag='背刺 '}else if(u.hard)m=.7
   if(by.player&&!u.player){if(front<-.35||u.seen<=0)m*=1+V(by,'amb');if(u.hp<u.mhp*.5)m*=1+V(by,'exe')}
   if(o.cr){m*=2;c='#ffd166';tag='重击 '}}
- if(u.zone&&u.zone.k==='brine')m*=1.4;if(u.brk>0)m*=1.3;m*=1-V(u,'def');const gp=gapOf(by,u);m*=press(by,u);if(gp<=-4&&by.player)c='#93a3a1';
- let d=base*m;if(u.shd&&u.shd.hp>0&&!o.dot){const a=Math.min(u.shd.hp,d);u.shd.hp-=a;d-=a;if(by&&!by.dead&&!by.player)skHit(u,by,u.shd.el,'ut',u.shd.d);emit('guard',{el:u.shd.el});if(d<=0)return 0}if(u.wd>0&&!o.dot){const a=Math.min(u.wd,d);u.wd-=a;d-=a;emit('guard',{el:'light'});if(d<=0)return 0}if(!u.player&&!by.player)d*=.6;u.hp-=d;u.flash=o.dot?Math.max(u.flash,.3):o.sk?Math.max(u.flash,.5):1;u.last=G.t;u.hitby=by;by.last=G.t;
+ if(u.zone&&u.zone.k==='brine')m*=1.4;if(u.brk>0)m*=1.3;m*=1-(o.prc?0:V(u,'def'));if(o.sk&&u.hard&&!o.prc)m*=.85;if(by.weak>0)m*=.7;const gp=gapOf(by,u);m*=press(by,u);if(gp<=-4&&by.player)c='#93a3a1';
+ let d=base*m;if(u.player){d=guard7(u,by,d,o);if(d<=0)return 0}if(u.shd&&u.shd.hp>0&&!o.dot){const a=Math.min(u.shd.hp,d);u.shd.hp-=a;d-=a;if(by&&!by.dead&&!by.player)skHit(u,by,u.shd.el,'ut',u.shd.d);emit('guard',{el:u.shd.el});if(d<=0)return 0}if(u.wd>0&&!o.dot){const a=Math.min(u.wd,d);u.wd-=a;d-=a;emit('guard',{el:'light'});if(d<=0)return 0}if(!u.player&&!by.player)d*=.6;u.hp-=d;if(u.player)last7(u);u.flash=o.dot?Math.max(u.flash,.3):o.sk?Math.max(u.flash,.5):1;u.last=G.t;u.hitby=by;by.last=G.t;if(by.player)u.h7t=G.t;if(u.player)by.b7t=G.t;
  if(!u.player&&!o.dot){u.seen=4;if(u.K.eat!=='plant'&&(u.hp/u.mhp>.3||gp<=-4)){u.tgt=by;u.flee=null}else{u.flee=by;u.fleeT=3}}
  if(u.player||by.player)num(u.x+rnd(-14,14),u.y-dim(u)[1]-12,Math.round(d),u.player?'#ff7a7a':c);
  if(u.player){G.hurt=1;G.shake=Math.min(1,G.shake+.4);u.open=0;emit('hurt',{d,a:to+Math.PI,big:d>u.mhp*.2});
-  if(F(u,'thn')&&!o.flat&&!by.dead)hurt(by,u,atk(u)*V(u,'thn'),{flat:1})}
+  thorn7(u,by,d,o);if(F(u,'thn')&&!o.flat&&!by.dead)hurt(by,u,atk(u)*V(u,'thn'),{flat:1})}
  u.sq=Math.min(1,(u.sq||0)+(o.dot?.45:1));u.sqa=to+Math.PI;
  if(by.player){const q=mouth(by);emit('hit',{m,u,dot:!!o.dot,whip:!!o.flat&&!o.dot,dash:by.dash>0,x:(q.x+u.x)/2,y:(q.y+u.y)/2,a:to+Math.PI,kill:u.hp<=0});if(F(by,'steal')&&!o.flat&&!o.dot)by.hp=Math.min(by.mhp,by.hp+by.mhp*V(by,'steal'))}
  burst(u.x+Math.cos(to)*20,u.y+Math.sin(to)*20,5,colOf(sprOf(u)));
@@ -126,22 +128,16 @@ function die(u,by){u.dead=true;u.dt=0;u.eater=by;if(u.by){u.by.grab=null;u.by=nu
  if(u.player){emit('dead',by);return}
  if(u===G.lord){G.lord=null;for(const v of G.us)if(v.tmp)v.tgt=null;for(let i=0;i<4;i++)burst(u.x,u.y,30,[1,.8,.4],420);}
  else if(!u.tmp)G.respawn.push({k:u.kind,t:rnd(3,8)});
- if(by.player){by.kills++;by.gulp=1;by.fz=Math.min(5,(by.fz||0)+1);by.fzt=4.5;if(by.ch<2){if(slowMv(by))by.rc=Math.min(1,by.rc+.4);else by.ch++}for(const v of G.us)if(v!==by&&v!==u&&!v.dead&&v.kind!=='lord'){const d=dst(u,v);if(d<260){const k=(1-d/260)*520;v.vx+=(v.x-u.x)/d*k;v.vy+=(v.y-u.y)/d*k;v.stun=Math.max(v.stun,.35);halt(v);v.sq=Math.max(v.sq||0,.7);v.sqa=Math.atan2(v.y-u.y,v.x-u.x)}}for(let i=0;i<14;i++){const a=rnd(TAU),v=rnd(90,330);G.fx.push({x:u.x+rnd(-20,20),y:u.y+rnd(-20,20),vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:rnd(9,19)*Math.min(1.3,u.s+.3),c:colOf(sprOf(u)),t:0,l:1.5,suck:by})}const diff=by.cp-u.cp,f=diff>4?Math.max(.4,1-(diff-4)*.12):1;gain(by,u.K.xp*f);by.hp=Math.min(by.mhp,by.hp+u.mhp*.16+4+by.mhp*V(by,'kill'));by.rageT=5;if(F(by,'bom')&&!G.bm){G.bm=1;const d0=atk(by)*V(by,'bom');emit('burst',{x:u.x,y:u.y,r:170,el:'heat'});for(const v of G.us.slice())if(v!==u&&!v.player&&!v.dead&&dst(u,v)<170+dim(v)[1])hurt(v,by,d0,{flat:1,sk:1});G.bm=0}
+ if(by.player){by.kills++;by.gulp=1;by.fz=Math.min(5,(by.fz||0)+1);by.fzt=4.5;if(by.ch<2){if(slowMv(by))by.rc=Math.min(1,by.rc+.4);else by.ch++}for(const v of G.us)if(v!==by&&v!==u&&!v.dead&&v.kind!=='lord'){const d=dst(u,v);if(d<260){const k=(1-d/260)*520;v.vx+=(v.x-u.x)/d*k;v.vy+=(v.y-u.y)/d*k;v.stun=Math.max(v.stun,.35);halt(v);v.sq=Math.max(v.sq||0,.7);v.sqa=Math.atan2(v.y-u.y,v.x-u.x)}}for(let i=0;i<14;i++){const a=rnd(TAU),v=rnd(90,330);G.fx.push({x:u.x+rnd(-20,20),y:u.y+rnd(-20,20),vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:rnd(9,19)*Math.min(1.3,u.s+.3),c:colOf(sprOf(u)),t:0,l:1.5,suck:by})}const diff=by.cp-u.cp,f=diff>4?Math.max(.4,1-(diff-4)*.12):1;gain(by,u.K.xp*f);by.hp=Math.min(by.mhp,by.hp+u.mhp*.16+4+by.mhp*V(by,'kill'));by.rageT=5;kill7(by);if(F(by,'bom')&&!G.bm){G.bm=1;const d0=atk(by)*V(by,'bom');emit('burst',{x:u.x,y:u.y,r:170,el:'heat'});for(const v of G.us.slice())if(v!==u&&!v.player&&!v.dead&&dst(u,v)<170+dim(v)[1])hurt(v,by,d0,{flat:1,sk:1});G.bm=0}
   for(const o of [...u.K.diet,...(EDIET[u.K.spr]||[]),...u.K.diet.map(o=>TREE[o].el)])by.diet[o]=Math.min(5,(by.diet[o]||0)+1);emit('kill',u)}
  else{by.hung=0;by.hp=Math.min(by.mhp,by.hp+u.mhp*.4);by.tgt=null;grow(by,u.K.xp||20)}}
 function grow(u,x){u.xp+=x;if(u.xp>60&&u.cp<G.base+u.K.cp[1]){u.xp=0;u.cp++;u.mhp*=1.05;u.hp=Math.min(u.mhp,u.hp+20);u.s=sizeOf(u)}} // AI 也会成长
 function gain(p,x){if(p.up||p.dead)return;p.xp+=x*(1+V(p,'xp'));while(!p.up&&p.xp>=XP_LV[p.lv-G.base-1]){p.xp-=XP_LV[p.lv-G.base-1];p.lv++;stats(p);p.hp=Math.min(p.mhp,p.hp+p.mhp*.12);const l=p.lv-G.base;p.done=l<3?0:l<6?1:l<9?2:3;
   if(l>10){p.up=1;emit('win');break}emit('lvup',p.lv);if(PICK_AT[l]){p.pq.push(PICK_AT[l]);p.picks=p.pq.length;emit('pick',PICK_AT[l])}if(l===10)callLord(p)}}
 function callLord(p){if(G.lord)return;const a=rnd(TAU),d=720;let x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d;const r=Math.hypot(x,y);if(r>WORLD-200){x*=-.3;y*=-.3}G.lord=mk('lord',x,y);G.lord.seen=99;emit('lord')}
-// 选了以后是几级：升级现有技能 +1，换招式保留等级
-function pickLv(p,o){const c=p.org.act;return c?(c.id===o?c.lv+1:c.lv):ORG[o].ac==='rush'?2:1}
-// 身体：接着形态树往下长。技能：第 1 张是升级现有的，另外两张换新的，更偏向身上部位能长出来的
-function options(p){if(p.pq[0]!=='skill'){const L=treeOptions(p.path,id=>1+.7*(p.diet[id]||0));if(L.length)return L}
- const all=Object.keys(ORG).filter(o=>ORG[o].m<=G.map),r=[],cur=p.org.act,own=geneOf(p.path).parts,els=new Set(own.flatMap(w=>[TREE[w.id].el,...w.o.map(i=>TREE[w.id].o[i].el).filter(Boolean)])),mvs=new Set(own.flatMap(w=>TREE[w.id].mv)),had=!cur||MOVES.includes(ORG[cur.id].ac),tail=!!partIn(p,'尾'),
-  W=o=>{const D=ORG[o];return(1+.8*(p.diet[D.el]||0)+(els.has(D.el)?3:0))*(mvs.has(D.ac)?2.5:1)*(D.m>1&&G.map-D.m<2?2:1)*(MOVES.includes(D.ac)&&!had?(tail?.35:.08):1)},
-  draw=f=>{const c=all.filter(o=>!r.includes(o)&&f(o));if(!c.length)return;let z=rnd(c.reduce((a,o)=>a+W(o),0));for(const o of c)if((z-=W(o))<=0){r.push(o);return}r.push(c[0])},ac=()=>r.map(o=>ORG[o].ac);
- if(cur)r.push(cur.id);else draw(o=>ORG[o].ac==='rush');draw(o=>!ac().includes(ORG[o].ac));draw(o=>!ac().includes(ORG[o].ac));while(r.length<3)draw(()=>true);return r}
-function evolve(p,o){const f=p.hp/p.mhp;if(typeof o==='string')p.org.act={id:o,lv:pickLv(p,o)};else{p.path.push(o.o===undefined?{p:o.p}:{p:o.p,o:o.o});p.fx=tally(p.path)}p.pq.shift();p.picks=p.pq.length;for(const k in p.diet)p.diet[k]*=.5;
+// 选项由路线决定，没有随机
+const options=p=>treeOptions(p.path);
+function evolve(p,o){const f=p.hp/p.mhp;p.path.push(o.o===undefined?{p:o.p}:{p:o.p,o:o.o});p.fx=tally(p.path);p.pq.shift();p.picks=p.pq.length;for(const k in p.diet)p.diet[k]*=.5;
  stats(p);p.hp=Math.min(p.mhp,p.mhp*f+30);p.flash=1;p.inv=1;burst(p.x,p.y,40,[.6,1,.9],320)}
 // 自动触发的被动
 function passive(u,dt){const T=u.tk,go=(k,t)=>{if(!F(u,k))return false;T[k]=(T[k]??t*.5)-dt;if(T[k]>0)return false;T[k]=t;return true},A=atk(u);if(u.rageT>0)u.rageT-=dt;if(u.svT>0)u.svT-=dt;
@@ -163,13 +159,13 @@ function strike(u){const m=mouth(u),R=reach(u);let best=null,bd=1e9;for(const v 
  if(u.player)emit('bite',!!best);
  if(!best){const big=!u.player&&u.tgt?.player&&gapOf(u,u.tgt)>=4;u.rec=u.player?.28:big?.3:heavy(u)?1:.6;u.cd=big?.3:.5;return}
  u.cd=u.player?(.72-u.windT)*(1-.07*(u.fz||0)):rnd(1.1,1.7);const lv=F(u,'grip')?V(u,'grip'):GRIP[u.K.spr]&&!u.player?1.15:0;const gulped=u.player&&best.kind!=='lord'&&best.cp<=u.cp-4&&best.dash<=0;if(gulped)best.hp=Math.min(best.hp,1);hurt(best,u,atk(u),{cr:u.player&&Math.random()<V(u,'crit')});
- if(u.player)biteMark(u,best);if(!best.dead){if(u.player&&F(u,'dot'))best.poi={t:3,k:.5,d:atk(u)*V(u,'dot')/6,by:u};if(F(u,'slow'))best.slow=Math.max(best.slow,V(u,'slow')*(u.player?1:.5));if(u.player&&Math.random()<V(u,'stun')){best.stun=Math.max(best.stun,best.kind==='lord'?.2:.7);halt(best);emit('strike',{x:best.x,y:best.y,el:'shock'})}}
+ if(!best.dead){if(u.player&&F(u,'dot'))best.poi={t:3,k:.5,d:atk(u)*V(u,'dot')/6,by:u};if(F(u,'slow'))best.slow=Math.max(best.slow,V(u,'slow')*(u.player?1:.5));if(u.player&&Math.random()<V(u,'stun')){best.stun=Math.max(best.stun,best.kind==='lord'?.2:.7);halt(best);emit('strike',{x:best.x,y:best.y,el:'shock'})}}
  if(lv&&!best.dead&&!best.dash&&best.kind!=='lord'&&(u.player||u.s>best.s*.9)&&(!best.player||Math.random()<.6)){if(best.grab){best.grab.u.by=null;best.grab=null}if(!best.by){u.grab={u:best,t:lv*(gapOf(best,u)>=4?.4:1),k:.3};best.by=u;halt(best)}}
  else if(!best.dead){{const kb=(u.player?300:150)*(u.player&&gapOf(best,u)>=4?.25:1)*clamp(u.s/best.s,.25,1.3);best.vx+=Math.cos(u.a)*kb;best.vy+=Math.sin(u.a)*kb;if(u.player)best.stun=Math.max(best.stun,best.kind==='lord'||gapOf(best,u)>=4?0:gapOf(best,u)>=2?.14:.24)}}}
 
 function near(u,r,f){let b=null,bd=r;for(const v of G.us){if(v===u||v.dead)continue;const d=dst(u,v);if(d<bd&&f(v)){bd=d;b=v}}return b}
 const might=u=>(u.cp+(heavy(u)?3:0)+(u.K.eat==='meat'?2:0))*(.45+.55*u.hp/u.mhp);
-function sight(v,b){return v.player?(v.open>0?1.3:1)*b*(1-V(v,'hid'))*(v.dash>0?1.3:1)*(v.zone&&v.zone.k==='cover'?.3:1):b}
+function sight(v,b){return v.player?v.hide>0?0:(v.open>0?1.3:1)*b*(1-V(v,'hid'))*(v.dash>0?1.3:1)*(v.zone&&v.zone.k==='cover'?.3:1):b}
 // AI：饥饿觅食、遇强逃跑、遇弱捕猎、受伤躲避、群居
 function think(u){const p=G.p,K=u.K,lord=u.kind==='lord';u.think=rnd(.18,.36);
  if(u.tgt&&(u.tgt.dead||(!lord&&dst(u,u.tgt)>900)||(u.tgt.player&&!lord&&dst(u,u.tgt)>sight(u.tgt,760)&&u.seen<=0)))u.tgt=null;
@@ -191,7 +187,7 @@ function shot(u,a,sp,dmg){const m=mouth(u);G.shots.push({x:m.x,y:m.y,vx:Math.cos
 function cast(u){const c=u.cast,p=G.p;u.cast=null;u.rec=1;if(c.k==='nova'){emit('nova',u);if(p&&!p.dead&&dst(u,p)<c.r+dim(p)[1])hurt(p,u,atk(u)*.82,{flat:1})}
  if(c.k==='spit'){const n=u.kind==='lord'?7:1;for(let i=0;i<n;i++)shot(u,u.a+(i-(n-1)/2)*.2,u.kind==='lord'?430:360,atk(u)*(u.kind==='lord'?.55:.65));emit('spit',u)}
  if(c.k==='summon'){for(let i=0;i<3;i++){const h=rnd(TAU),v=mk('swarm',u.x+Math.cos(h)*120,u.y+Math.sin(h)*120);v.K={...v.K,eat:'meat',sp:215};v.tmp=1;v.tgt=p;v.seen=30}emit('summon',u)}}
-function drive(u,dt){let a=u.wa,g=.42,K=u.K;if(u.cast){const c=u.cast;if((c.t-=dt)<=0)cast(u);else if(c.k==='spit'&&u.tgt){u.want=Math.atan2(u.tgt.y-u.y,u.tgt.x-u.x)}u.mx=u.my=0;return}
+function drive(u,dt){let a=u.wa,g=.42,K=u.K;if(u.lure&&u.kind!=='lord'){const l=u.lure,d=Math.hypot(l.x-u.x,l.y-u.y);a=Math.atan2(l.y-u.y,l.x-u.x);g=d>70?1:.05;u.mx=Math.cos(a)*g;u.my=Math.sin(a)*g;u.want=a;return}if(u.cast){const c=u.cast;if((c.t-=dt)<=0)cast(u);else if(c.k==='spit'&&u.tgt){u.want=Math.atan2(u.tgt.y-u.y,u.tgt.x-u.x)}u.mx=u.my=0;return}
  if((K.sk||K.shoot)&&u.tgt&&!u.grab&&!u.by&&u.rec<=0&&u.wind<=0&&!(u.aim>0)&&(u.sk-=dt)<=0){const d=dst(u,u.tgt);if(K.sk&&d<620){const k=pick(K.sk);u.sk=rnd(3.4,5);if(k==='charge')u.aim=.75;else if(!(k==='summon'&&G.us.filter(v=>v.tmp&&!v.dead).length>3)){u.cast={k,t:k==='nova'?1:.75,T:k==='nova'?1:.75,r:265};emit('cast',u);return}}
   else if(K.shoot&&u.tgt.player&&d>170&&d<560){u.sk=rnd(2.6,4.2);u.cast={k:'spit',t:.7,T:.7};return}}u.hung=Math.min(1,u.hung+dt*.02);
  if(u.fleeT>0&&u.flee){u.fleeT-=dt;a=Math.atan2(u.y-u.flee.y,u.x-u.flee.x)+Math.sin(G.t*3+u.ph)*.35;g=1.12;const r=Math.hypot(u.x,u.y);if(r>WORLD-250)a=Math.atan2(-u.y,-u.x)+1.1;
@@ -231,21 +227,22 @@ function step(dt){G.t+=dt;G.shake=Math.max(0,G.shake-dt*2.5);G.hurt=Math.max(0,G
   // 移动
   if(!u.player&&G.p&&gapOf(u,G.p)>=4){const g=gapOf(u,G.p);u.stun=Math.min(u.stun,g>=6?0:.12);if(u.slow>0)u.slow-=dt*2} // 高你 4 级以上：几乎定不住，6 级以上完全定不住
   let sp=u.K.sp*(u.zone&&u.zone.k==='cold'?.68:1)*(1+.04*(u.fz||0))*(u.slow>0?.55:1)*(1+V(u,'spd')),mx=u.mx,my=u.my;if(u.stun>0||u.by)mx=my=0;if(u.rec>0)sp*=.45;if(u.wind>0&&u.player)sp*=.7;if(u.grab)sp*=.75;
-  if(u.player){const f=mx*Math.cos(u.a)+my*Math.sin(u.a);if(f<0)sp*=.72}
-  if(u.dash>0){u.dash-=dt;const v=u.kind==='lord'?900:u.player?860:720;u.vx=Math.cos(u.da)*v;u.vy=Math.sin(u.da)*v;
+  if(u.player){const f=mx*Math.cos(u.a)+my*Math.sin(u.a);if(f<0)sp*=.72;sp*=spd7(u)}
+  if(u.mv){u.vx=u.mv[0];u.vy=u.mv[1]}
+  else if(u.dash>0){u.dash-=dt;const v=u.kind==='lord'?900:u.player?860:720;u.vx=Math.cos(u.da)*v;u.vy=Math.sin(u.da)*v;
    const sk=F(u,'spk');if(sk||u.ram||u.player){for(const v2 of G.us)if(v2!==u&&!v2.dead&&!u.hitset.has(v2)&&(u.player||v2.player)&&segd(v2,...Object.values(mouth(u)))<18+20*u.s){u.hitset.add(v2);hurt(v2,u,atk(u)*(u.ram?1.15:sk?.3+.6*V(u,'spk'):.3));}}
    if(u.dash<=0){u.vx*=.4;u.vy*=.4;if(u.ram){u.ram=0;u.rec=1.1}}}
   else{const k=1-Math.exp(-dt*5);u.vx+=(mx*sp-u.vx)*k;u.vy+=(my*sp-u.vy)*k}
-  const f=flow(u.x,u.y),fk=u.kind==='lord'?.3:1;u.x+=(u.vx+f[0]*fk)*dt;u.y+=(u.vy+f[1]*fk)*dt;
-  if(u.stun<=0&&!u.by&&!(u.dash>0&&u.ram)){const w=u.want??u.a,tr=(u.player?9:heavy(u)?2.3:4.2)*(1+V(u,'spd'))*(u.wind>0?(u.player?.8:.35):1)*(u.rec>0?.4:1);u.a+=clamp(angd(u.a,w),-tr*dt,tr*dt)}
+  const f=flow(u.x,u.y),fk=u.kind==='lord'?.3:1;if(u.fa!==undefined){u.a=u.fa;if(!u.run7)u.fa=undefined}u.x+=(u.vx+f[0]*fk)*dt;u.y+=(u.vy+f[1]*fk)*dt;
+  if(u.stun<=0&&!u.by&&!(u.dash>0&&u.ram)&&u.fa===undefined){const w=u.want??u.a,tr=(u.player?9*(u.tr7||1):heavy(u)?2.3:4.2)*(1+V(u,'spd'))*(u.wind>0?(u.player?.8:.35):1)*(u.rec>0?.4:1);u.a+=clamp(angd(u.a,w),-tr*dt,tr*dt)}
   const r=Math.hypot(u.x,u.y);if(r>WORLD){const k=(r-WORLD)*(u.player?6:2.2)*dt/r;u.x-=u.x*k;u.y-=u.y*k}
   u.ph+=dt*(3+Math.hypot(u.vx,u.vy)*.03);
   if(u.player&&u.live){const m=mouth(u),R=26+20*u.s;for(let j=G.food.length-1;j>=0;j--){const o=G.food[j];if(Math.abs(o.x-u.x)>220||Math.abs(o.y-u.y)>220)continue;const d=Math.hypot(o.x-m.x,o.y-m.y);if(d<R||segd(u,o.x,o.y)<4)eat(u,o);else if(d<R*2.2){o.x+=(m.x-o.x)*dt*6;o.y+=(m.y-o.y)*dt*6}}}}
- envStep(dt);skStep(dt);
+ envStep(dt);skStep(dt);step27(dt);
  // 飞弹
- for(let i=G.shots.length-1;i>=0;i--){const q=G.shots[i];q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;const p=G.p;let hit=q.t>2;if(p&&!p.dead&&segd(p,q.x,q.y)<q.r){if(p.dash>0&&!q.dg){q.dg=1;hurt(p,q.by,0)}else if(!(p.dash>0)){hurt(p,q.by,q.d,{flat:1});hit=true}}if(hit)G.shots.splice(i,1)}
+ for(let i=G.shots.length-1;i>=0;i--){const q=G.shots[i];q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;const p=G.p;let hit=q.t>2;if(p&&!p.dead&&segd(p,q.x,q.y)<q.r){if(p.dash>0&&!q.dg){q.dg=1;hurt(p,q.by,0)}else if(!(p.dash>0)&&!(p.inv>0)){hurt(p,q.by,q.d,{flat:1});hit=true}}if(hit)G.shots.splice(i,1)}
  // 软碰撞
- const n=G.us.length;for(let i=0;i<n;i++){const u=G.us[i];if(u.dead||u.dash>0||u.by||u.grab)continue;const ru=dim(u)[1]*1.15;for(let j=i+1;j<n;j++){const v=G.us[j];if(v.dead||v.dash>0||v.by||v.grab)continue;const dx=v.x-u.x,dy=v.y-u.y,m=ru+dim(v)[1]*1.15;if(Math.abs(dx)<m&&Math.abs(dy)<m){const d=Math.hypot(dx,dy)||1;if(d<m){const k=(m-d)/d*Math.min(1,dt*7)*.5,a=v.s/(u.s+v.s)*2,b=2-a;u.x-=dx*k*a;u.y-=dy*k*a;v.x+=dx*k*b;v.y+=dy*k*b}}}}
+ const n=G.us.length;for(let i=0;i<n;i++){const u=G.us[i];if(u.dead||u.dash>0||u.mv||u.by||u.grab)continue;const ru=dim(u)[1]*1.15;for(let j=i+1;j<n;j++){const v=G.us[j];if(v.dead||v.dash>0||v.mv||v.by||v.grab)continue;const dx=v.x-u.x,dy=v.y-u.y,m=ru+dim(v)[1]*1.15;if(Math.abs(dx)<m&&Math.abs(dy)<m){const d=Math.hypot(dx,dy)||1;if(d<m){const k=(m-d)/d*Math.min(1,dt*7)*.5,a=v.s/(u.s+v.s)*2,b=2-a;u.x-=dx*k*a;u.y-=dy*k*a;v.x+=dx*k*b;v.y+=dy*k*b}}}}
  // 食物、繁殖补充：新个体出生在远处的同类身边
  for(const f of G.food){const w=flow(f.x,f.y);f.x+=(w[0]*1.4+(f.vx||0))*dt;f.y+=(w[1]*1.4+(f.vy||0))*dt;if(f.vx){f.vx*=1-dt*1.5;f.vy*=1-dt*1.5}f.a+=Math.sin(G.t*.4+f.w)*dt*.12;const r=Math.hypot(f.x,f.y);if(r>WORLD+100){f.x*=-.95;f.y*=-.95}}
  let al=0;for(const f of G.food)al+=!f.t;if(al<190)school();if(G.food.length-al<50){const p=spot(700,G.p?.x,G.p?.y);crumb(p.x,p.y,Math.random()<.5)}
@@ -257,16 +254,16 @@ function step(dt){G.t+=dt;G.shake=Math.max(0,G.shake-dt*2.5);G.hurt=Math.max(0,G
 // 按联机来分：角色存档（charSave）和世界存档（worldSave）互不依赖。
 // 退场 = 角色离开，世界照常运转；出场 = 角色带着存档进入一个正在运转的世界。
 // 单机时世界也存在本地；联机后世界由服务器管，客户端只用 charSave / leave / join。
-const SNAP_V=2,prim=o=>{const r={};for(const k in o){const v=o[k];if(typeof v==='boolean'||typeof v==='string'||typeof v==='number'&&Number.isFinite(v))r[k]=typeof v==='number'?Math.round(v*1000)/1000:v}return r},still0={wind:0,aim:0,dash:0,rec:0,stun:0,whipT:0};
+const SNAP_V=3,prim=o=>{const r={};for(const k in o){const v=o[k];if(typeof v==='boolean'||typeof v==='string'||typeof v==='number'&&Number.isFinite(v))r[k]=typeof v==='number'?Math.round(v*1000)/1000:v}return r},still0={slow7:0,b8:0,al:1,sx:1,sy:1,tr7:0,wind:0,aim:0,dash:0,rec:0,stun:0,whipT:0};
 const charSave=p=>({...prim(p),map:G.map,path:p.path,act:p.org.act||null,pq:p.pq,diet:p.diet,acd:p.acd,tk:p.tk});
-function worldSave(){const kinds={};for(const k in KIND)if(KIND[k].gene)kinds[k]={gene:KIND[k].gene,fx:KIND[k].fx,diet:KIND[k].diet};
+function worldSave(){const kinds={};for(const k in KIND)if(KIND[k].gene)kinds[k]={gene:KIND[k].gene,path:KIND[k].path,fx:KIND[k].fx,diet:KIND[k].diet};
  return{map:G.map,tide:G.tide,surge:G.surge,surgeT:G.surgeT,t:G.t,nid:G.nid,kinds,zones:G.zones.map(prim),food:G.food.map(prim),respawn:G.respawn.map(prim),us:G.us.filter(u=>!u.player&&!u.dead).map(u=>({...prim(u),lord:u===G.lord||undefined}))}}
-function worldLoad(S){reset(S.map);for(const k in S.kinds)if(KIND[k])Object.assign(KIND[k],{spr:'$'+k,tint:undefined},S.kinds[k]);
+function worldLoad(S){reset(S.map);for(const k in S.kinds)if(KIND[k])Object.assign(KIND[k],{spr:'$'+k,tint:undefined},S.kinds[k]);for(const k in S.kinds)if(KIND[k]&&S.kinds[k].path){KIND[k].path=fitPath(S.kinds[k].path,S.map);KIND[k].gene=geneAt(KIND[k].path,S.map)}
  G.us.length=0;G.lord=null;G.tide=S.tide;G.surge=S.surge;G.surgeT=S.surgeT;G.t=S.t;G.zones.length=0;G.zones.push(...S.zones.map(z=>({...z})));G.food.length=0;G.food.push(...S.food.map(f=>({...f})));G.respawn.push(...S.respawn.map(r=>({...r})));
  for(const e of S.us){if(!KIND[e.kind])continue;const u=mk(e.kind,e.x,e.y),{lord,...d}=e;Object.assign(u,d,still0,{dead:false});if(lord)G.lord=u}G.nid=Math.max(S.nid,G.nid)}
 // 退场：从场上消失，别人不再追它、抓它，它留下的弹药和毒也一起消失
 function leave(p){const i=G.us.indexOf(p);if(i>=0)G.us.splice(i,1);for(const u of G.us){for(const k of['tgt','flee','by','grab']){const v=u[k];if(v&&(v===p||v.u===p))u[k]=null}if(u.poi&&u.poi.by===p)u.poi=null;u.mark=null}
- G.ps=G.ps.filter(q=>q.p!==p);G.sks=G.sks.filter(q=>q.p!==p&&q.sid!=='rx');if(G.p===p)G.p=null;G.hurt=0;burst(p.x,p.y,36,[.6,1,.9],260)}
+ G.ps=G.ps.filter(q=>q.p!==p);G.sks=G.sks.filter(q=>q.p!==p&&q.sid!=='rx');JOBS.length=0;XD=[];p.run7=null;clear7(p);for(const u of G.us){u.d7=null;u.lure=null}if(G.p===p)G.p=null;G.hurt=0;burst(p.x,p.y,36,[.6,1,.9],260)}
 // 出场点：离上次的位置越近越好，但附近不能有比自己强的
 function landing(x,y,cp){let best=null,bs=-1e9;for(let i=0;i<60;i++){const r=i*32,a=rnd(TAU);let q={x:x+Math.cos(a)*r,y:y+Math.sin(a)*r};const h=Math.hypot(q.x,q.y);if(h>WORLD-250){const k=(WORLD-250)/h;q.x*=k;q.y*=k}let d=900;for(const u of G.us)if(!u.dead&&(u.cp>=cp||u===G.lord)&&u.K.eat!=='plant')d=Math.min(d,Math.hypot(u.x-q.x,u.y-q.y)*(u===G.lord?.6:1));if(d>520)return q;if(d>bs){bs=d;best=q}}return best}
 function join(me){const{path,act,pq,diet,acd,tk,map,...d}=me,q=landing(me.x,me.y,me.lv),p=mkPlayer({path,act});Object.assign(p,d,still0,{id:p.id,x:q.x,y:q.y,vx:0,vy:0,player:true,dead:false,pq:pq.slice(),picks:pq.length,diet:{...diet},acd:{...acd},tk:{...tk}});p.fx=tally(p.path);stats(p);p.hp=Math.max(1,Math.min(p.mhp,me.hp));p.s=p.sT*.3;p.live=true;p.inv=3;p.flash=1;burst(p.x,p.y,36,[.6,1,.9],260);return p}

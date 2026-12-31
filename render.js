@@ -43,11 +43,11 @@ const pDn=prog(FS,`in vec2 uv;out vec4 o;uniform sampler2D tex;uniform vec2 px;v
  for(int i=0;i<4;i++){vec2 d=vec2(i&1,i>>1)*2.-1.;c+=texture(tex,uv+d*px).rgb;}c*=.25;float l=max(c.r,max(c.g,c.b));o=vec4(c*smoothstep(.22,.8,l),1);}`);
 const pBl=prog(FS,`in vec2 uv;out vec4 o;uniform sampler2D tex;uniform vec2 px;void main(){vec3 c=texture(tex,uv).rgb*.227;
  c+=(texture(tex,uv+px*1.385).rgb+texture(tex,uv-px*1.385).rgb)*.316;c+=(texture(tex,uv+px*3.231).rgb+texture(tex,uv-px*3.231).rgb)*.0703;o=vec4(c,1);}`);
-const pFin=prog(FS,`in vec2 uv;out vec4 o;uniform sampler2D tex,bl;uniform float t,hurt,punch,fade,edge;uniform vec2 cam,view;uniform vec2 res;uniform vec4 wv[4];
+const pFin=prog(FS,`in vec2 uv;out vec4 o;uniform sampler2D tex,bl;uniform float t,hurt,punch,fade,edge;uniform float glw;uniform vec2 cam,view;uniform vec2 res;uniform vec4 wv[4];
 void main(){vec2 d=uv-.5;float r=dot(d,d);vec2 ca=d*(r*.007+punch*.010);vec2 asp=vec2(res.x/res.y,1.);vec2 p=uv;float rim=0.;
  for(int i=0;i<4;i++){if(wv[i].w<=0.)continue;vec2 e=(uv-wv[i].xy)*asp;float l=length(e),k=(l-wv[i].z)/.045;float b=exp(-k*k)*wv[i].w;p-=e/max(l,1e-4)/asp*b*.045;rim+=b*.16;ca+=e*b*.02;}
  vec3 c=vec3(texture(tex,p+ca).r,texture(tex,p).g,texture(tex,p-ca).b);c+=c*rim+vec3(.10,.16,.17)*rim;
- c+=texture(bl,p).rgb*(.62+punch*.18);c*=1.-r*.8;
+ c+=texture(bl,p).rgb*(glw+punch*.18);c*=1.-r*.8;
  {vec2 w=(p-.5)*view*vec2(1,-1)+cam;float R0=length(w),an=atan(w.y,w.x);float wob=sin(an*38.+t*.9)*7.+sin(an*91.-t*1.3)*4.;float d0=R0-edge-wob;
   c*=1.-.82*smoothstep(0.,300.,d0);float l=exp(-d0*d0/70.),g2=exp(-abs(d0)/55.),in2=exp(-max(-d0,0.)/210.)*step(d0,0.);
   float br=.65+.35*sin(an*23.+t*.6);c+=vec3(.55,.88,.90)*l*.5*br+vec3(.10,.25,.27)*g2*.36+vec3(.02,.075,.085)*in2;}c+=vec3(.35,.03,.05)*hurt*smoothstep(.12,.5,r);
@@ -108,5 +108,5 @@ function end(hurt,punch=0,waves=[],fade=0){flush();gl.disable(gl.BLEND);gl.bindV
   pass(pDn,fb[0],fb[1],1/W,1/H);gl.drawArrays(gl.TRIANGLES,0,3);
   const q=fb[1];for(const s of[1,2.2]){pass(pBl,fb[1],fb[2],s/q.w,0);gl.drawArrays(gl.TRIANGLES,0,3);pass(pBl,fb[2],fb[1],0,s/q.h);gl.drawArrays(gl.TRIANGLES,0,3)}
   pass(pFin,fb[0],null);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,fb[1].t);gl.activeTexture(gl.TEXTURE0);
-  gl.uniform1i(pFin.u.bl,1);gl.uniform1i(pFin.u.tex,0);gl.uniform1f(pFin.u.t,T);gl.uniform1f(pFin.u.hurt,hurt);gl.uniform1f(pFin.u.punch,punch);gl.uniform1f(pFin.u.fade,fade);gl.uniform1f(pFin.u.edge,edge);gl.uniform2f(pFin.u.cam,...cam);gl.uniform2f(pFin.u.view,...view);const wa=new Float32Array(16);waves.slice(-4).forEach((w,i)=>wa.set(w,i*4));gl.uniform4fv(pFin.u['wv[0]'],wa);gl.uniform2f(pFin.u.res,W,H);gl.drawArrays(gl.TRIANGLES,0,3);mode=0}
+  gl.uniform1i(pFin.u.bl,1);gl.uniform1i(pFin.u.tex,0);gl.uniform1f(pFin.u.t,T);gl.uniform1f(pFin.u.glw,sea.glow??.62);gl.uniform1f(pFin.u.hurt,hurt);gl.uniform1f(pFin.u.punch,punch);gl.uniform1f(pFin.u.fade,fade);gl.uniform1f(pFin.u.edge,edge);gl.uniform2f(pFin.u.cam,...cam);gl.uniform2f(pFin.u.view,...view);const wa=new Float32Array(16);waves.slice(-4).forEach((w,i)=>wa.set(w,i*4));gl.uniform4fv(pFin.u['wv[0]'],wa);gl.uniform2f(pFin.u.res,W,H);gl.drawArrays(gl.TRIANGLES,0,3);mode=0}
 return{put,clearDyn,setSea:s=>sea=s,get draws(){const d=draws;draws=0;return d},cv,gl,img,ready,resize,begin,spr,dot,rib,end}})();

@@ -51,10 +51,37 @@ const TREE={};for(const P of PARTS){const[b,en,m,ns]=PX[P.id],ks=m.split(/[| ]/)
 // 路线 → 身体基因、各被动份数。自带被动随这个部位长得越深越强（长 5 步 +1 份）
 function geneOf(path,seed=7,pal){const S=[];for(const c of path){if(c.o===undefined)S.push({id:c.p,o:[]});else S.find(w=>w.id===c.p)?.o.push(c.o)}return{seed,pal,parts:S}}
 function tally(path){const f={};for(const w of geneOf(path).parts){const P=TREE[w.id];f[P.b]=(f[P.b]||0)+1+w.o.length/5;for(const i of w.o)f[P.o[i].fx]=(f[P.o[i].fx]||0)+1}return f}
-// 接着上一步的部位给三个选项；偶尔换成别的部位。W(部位)=权重（吃过的猎物会影响第一次出现什么）
-function treeOptions(path,W=()=>1){const S=geneOf(path).parts,last=path[path.length-1],wp=(l,n)=>{const r=[];l=l.slice();while(r.length<n&&l.length){let z=Math.random()*l.reduce((a,x)=>a+W(x.id),0),i=0;while(i<l.length-1&&(z-=W(l[i].id))>0)i++;r.push(l.splice(i,1)[0])}return r};
- if(!last)return wp(PARTS,3).map(p=>({p:p.id}));
- const next=w=>[0,1,2].map(i=>({p:w.id,o:w.o.length%5*3+i})),room=S.filter(w=>w.o.length<15),fresh=PARTS.filter(p=>!S.some(v=>v.id===p.id)),cur=room.find(v=>v.id===last.p)||[...room].sort((a,b)=>b.o.length-a.o.length)[0];
- if(!cur)return S.length<3?wp(fresh,3).map(p=>({p:p.id,alt:1})):[];
- const L=next(cur);if(Math.random()<.36){const c=S.length<3?wp(fresh,1):wp(room.filter(v=>v!==cur),1);if(c.length)L[Math.random()*3|0]=S.length<3?{p:c[0].id,alt:1}:{...next(c[0])[Math.random()*3|0],alt:1}}return L}
+// ===== V2：固定进化树。同一条路线永远给同样的三个选项，没有随机 =====
+// 1) 第一步固定三选一：攻、守、快
+const ROOTS=['尖刺','甲片','鞭毛'];
+// 2) 每个部位能引出哪三个新部位；引出哪一个，看上一步选的是第几个
+const KIN={尖刺:['钩爪','毒腺','电囊'],甲片:['再生泡','透明膜','吸盘'],鞭毛:['羽尾','触须','光器'],钩爪:['吸盘','甲片','触须'],毒腺:['触须','再生泡','光器'],电囊:['光器','羽尾','钩爪'],再生泡:['吸盘','毒腺','透明膜'],透明膜:['光器','羽尾','电囊'],吸盘:['触须','毒腺','钩爪'],羽尾:['透明膜','尖刺','光器'],触须:['吸盘','电囊','毒腺'],光器:['电囊','透明膜','羽尾']};
+// 每条起点固定一种体色和体型，同一条路线长出来的样子也永远一样
+const ROOT_LOOK={尖刺:{seed:5,pal:7,shape:3},甲片:{seed:9,pal:1,shape:1},鞭毛:{seed:12,pal:5,shape:0}};
+const pathGene=path=>{const L=path.length?ROOT_LOOK[path[0].p]:{seed:3,pal:0,shape:0};return{...geneOf(path,L.seed,L.pal),shape:L.shape,...bodyOf(path)}};
+// 部位 w 的下一个问题：这一轮还没问过的问题里，上一次选了第几个，就跳到第几个。所以三个选项通向三个不同的下一步
+function nextQ(w){const n=w.o.length,done=w.o.slice(n-n%5).map(o=>o/3|0),rem=[0,1,2,3,4].filter(q=>!done.includes(q)),i=n?w.o[n-1]%3:0,q=rem[i%rem.length];return[0,1,2].map(k=>({p:w.id,o:q*3+k}))}
+function treeOptions(path){const n=path.length;if(!n)return ROOTS.map(p=>({p}));
+ const S=geneOf(path).parts,last=path[n-1],i=last.o===undefined?0:last.o%3,room=S.filter(w=>w.o.length<15),cur=room.find(w=>w.id===last.p)||[...room].sort((a,b)=>b.o.length-a.o.length)[0],free=p=>!S.some(w=>w.id===p),kin=p=>{const K=KIN[p];for(let k=0;k<3;k++)if(free(K[(i+k)%3]))return K[(i+k)%3];return PARTS.find(x=>free(x.id)).id};
+ if(!cur){const F=[...KIN[last.p],...PARTS.map(x=>x.id)].filter((p,k,l)=>free(p)&&l.indexOf(p)===k);return S.length<3?F.slice(0,3).map(p=>({p,alt:1})):[]}
+ const L=nextQ(cur);
+ // 3) 每张图最后一次选择（第 3、6、9…步），第三个选项换成别的部位：不满 3 个部位时引出新的，满了就回头长次要的
+ if(n%3===2){if(S.length<3)L[2]={p:kin(cur.id),alt:1};else{const ot=room.filter(w=>w!==cur).sort((a,b)=>b.o.length-a.o.length);if(ot.length){const w=ot[i%ot.length];L[2]={...nextQ(w)[i],alt:1}}}}
+ return L}
 function growPath(n,W){const l=[];for(let i=0;i<n;i++){const o=treeOptions(l,W);if(!o.length)break;const c=o[Math.random()*o.length|0];l.push(c.o===undefined?{p:c.p}:{p:c.p,o:c.o})}return l}
+
+// ===== 体型：0 长 1 壮 2 扁 =====
+const FIX=15; // 走完 15 步（50 级）定型
+const R2N={0:[['继续变长','Grow longer'],['长得更壮','Bulk up'],['变得更扁','Flatten out']],1:[['收成流线形','Streamline'],['鼓起来','Round out'],['向两侧展开','Spread wide']],3:[['桨形尾','Paddle tail'],['叉形尾','Forked tail'],['细丝尾','Thread tail']]};
+const SH1={尖刺:[0,2,1],钩爪:[2,1,0],吸盘:[1,2,0],甲片:[1,2,0],透明膜:[0,2,1],再生泡:[1,2,0],触须:[0,1,2],毒腺:[2,1,0],电囊:[0,1,2],鞭毛:[0,1,2],羽尾:[2,1,0],光器:[1,2,0]};
+// 主要部位 × 体型 → 真实动物
+const LIN={鞭毛:['海蛇','鲨鱼','鳐鱼'],羽尾:['海鳗','狮子鱼','飞鱼'],透明膜:['海鳗','礁鱼','魔鬼鱼'],光器:['鱿鱼','鮟鱇','乌贼'],尖刺:['沙蚕','刺鲀','海胆'],钩爪:['龙虾','螃蟹','鲎'],甲片:['等足虫','海龟','鲎'],再生泡:['海参','海蛞蝓','海星'],触须:['鱿鱼','章鱼','水母'],吸盘:['海鳗','章鱼','鳐鱼'],毒腺:['海蛇','海蛞蝓','水母'],电囊:['沙蚕','龙虾','鳐鱼']};
+const LINEN={海蛇:'Sea Snake',海鳗:'Moray Eel',鲨鱼:'Shark',礁鱼:'Reef Fish',狮子鱼:'Lionfish',飞鱼:'Flying Fish',鮟鱇:'Anglerfish',刺鲀:'Pufferfish',鳐鱼:'Stingray',魔鬼鱼:'Manta Ray',海龟:'Sea Turtle',螃蟹:'Crab',龙虾:'Lobster',鲎:'Horseshoe Crab',等足虫:'Isopod',沙蚕:'Bristle Worm',鱿鱼:'Squid',乌贼:'Cuttlefish',章鱼:'Octopus',水母:'Jellyfish',海参:'Sea Cucumber',海蛞蝓:'Sea Slug',海星:'Sea Star',海胆:'Sea Urchin'};
+const roundOf=(path,p)=>Math.floor(path.filter(x=>x.p===p&&x.o!==undefined).length/5);
+function formOf(path,c){if(c.o===undefined)return-1;const q=c.o/3|0,i=c.o%3;return q>1?-1:roundOf(path,c.p)>0?i:q===0?[2,1,0][i]:SH1[c.p][i]}
+// 选项的名字：同一个部位第二轮起，“怎么分、形状、末端”变成“身体长短、轮廓、尾巴”
+function optN(path,c,en=0){if(c.o===undefined)return en?TREE[c.p].en:(typeof PNAME==='function'?PNAME(c.p):c.p);const q=c.o/3|0,fx=path.length>=FIX&&q===3,R=fx&&!TAILED.includes(bodyOf(path).lin)?R3L:R2N[q];return R&&(fx||roundOf(path,c.p)>0)?R[c.o%3][en]:TREE[c.p].o[c.o][en?'en':'n']}
+function bodyOf(path){const f=[0,0,0],lf=[0,0,0],n={};let last=0,main=null;path.forEach((c,i)=>{const k=formOf(path.slice(0,i),c);if(k>=0){if(i<FIX){f[k]++;last=k}else lf[k]++}if(i<FIX){n[c.p]=(n[c.p]||0)+1}});for(const p in n)if(!main||n[p]>n[main])main=p;if(!main)return{};const mx=Math.max(...f),form=f[last]===mx?last:f.indexOf(mx),lin=LIN[main][form];
+ return{f,lf,form,main,lin0:lin,lin:path.length>=FIX?lin:null,step:path.length,seq:path.map((c,i)=>({p:c.p,o:c.o,r:roundOf(path.slice(0,i),c.p)}))}}
+const TAILED=['海蛇','海鳗','鲨鱼','礁鱼','狮子鱼','飞鱼','鮟鱇','刺鲀','鳐鱼'],R3L=[['附肢变宽','Broader limbs'],['附肢变长','Longer limbs'],['附肢变细','Finer limbs']];
+const linOf=path=>path.length?bodyOf(path).lin0:null;
