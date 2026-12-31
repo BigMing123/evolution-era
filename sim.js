@@ -35,7 +35,7 @@ const MAPS=[
  {herb:['trilo',GN],star:['fish',null,'school'],omni:['ammo',GD],carn:['lobster'],elite:['ammo',RD],apex:['lobster',RD],lord:['lobster',VI],sk:['charge','nova','summon'],sea:'coral'},
  {herb:['fish',GN,'school'],star:['ammo',T],omni:['fish',GD],carn:['squid',null,'shoot'],elite:['lobster',T],apex:['squid',RD,'shoot'],lord:['squid',B],sk:['spit','charge'],sea:'grass'},
  {herb:['fish',null,'school'],star:['squid',B],omni:['lobster',GD],carn:['placo'],elite:['euryp',T],apex:['placo',RD],lord:['euryp',RD],sk:['charge','spit','nova'],sea:'shelf'}];
-let KIND={};const HPK=.21,ATKK=.09,TOUGH=n=>n<2?1.06:1.16; // 每过一张图，敌人的血量、攻击各涨多少
+let KIND={};const HPK=.19,ATKK=.075,TOUGH=n=>n<2?1.06:1.16; // 每过一张图，敌人的血量、攻击各涨多少
 function setMap(n){G.map=n;G.base=(n-1)*10;const M=MAPS[n-1],prev=MAPS[Math.max(0,n-2)];KIND={};for(const k in ROLE){const L=M[k]||[prev.carn[0],prev.carn[1]];const R=ROLE[k];KIND[k]={...R,spr:L[0],tint:L[1]||undefined,shoot:L[2]==='shoot',school:k==='swarm'||L[2]==='school',diet:DIET[L[0]],
   hp:R.hp*(1+HPK*(n-1))*TOUGH(n)};const K=KIND[k];if(GROWN[k]){const path=growPath(Math.min(36,Math.round((1.5+(n-1)*2.7)*GROWN[k]+(k==='lord'?4:k==='apex'?2:0))));K.spr='$'+k;K.gene=geneOf(path,1+Math.random()*9e4|0,Math.random()*8|0);K.tint=undefined;K.diet=K.gene.parts.map(w=>w.id);
    const f=tally(path);K.fx={};for(const q of EFX)if(f[q])K.fx[q]=Math.min(1.5,f[q])}else K.diet=K.diet.map(o=>OD[o])}KIND.lord.sk=M.sk}
@@ -61,6 +61,11 @@ const F=(u,k)=>u.fx?.[k]||0,V=(u,k)=>{const n=u.fx?.[k];return n?PV[k].v(Math.mi
 const fullPower=u=>u.lv,power=fullPower;
 function stats(u){const f=u.hp/u.mhp;u.cp=power(u);u.mhp=(100+(lvl(u)-1)*25/9)*(1+V(u,'hp'));u.hp=Math.min(u.mhp,f*u.mhp);u.sT=sizeOf(u)}
 const jetK=u=>1+V(u,'hst');
+// 等级压制：差 1 级以内不影响；低打高伤害越来越小，高打低越来越疼（差 6 级：约五分之一 / 两倍）
+const gapOf=(a,b)=>lvl(a)-lvl(b);
+function press(by,u){const d=gapOf(by,u),k=Math.max(0,Math.abs(d)-1);return d<0?1/(1+.11*k*k+(k>4?.25*(k-4):0)*k):Math.min(2.3,1+.045*k*k)}
+// 打断对手出招：高你 4 级以上的打不断
+function halt(v){if(v.player||!G.p||gapOf(v,G.p)<4)v.wind=0}
 const atk=u=>u.player?(20+(lvl(u)-1)*4/9)*(1+V(u,'atk'))*(u.rageT>0?1+V(u,'rage'):1):(u.kind==='lord'?21:u.kind==='apex'?20:11+clamp(u.cp-G.base,1,10)*.9)*(1+ATKK*(G.map-1))*TOUGH(G.map);
 const heavy=u=>u.kind==='lord'||u.kind==='apex'||u.kind==='elite';
 const sprOf=u=>u.player?'$me':u.K.spr,partIn=(u,z)=>u.path?.find(c=>TREE[c.p].z===z);
@@ -106,9 +111,9 @@ function hurt(u,by,base,o={}){if(u.dead||u.inv>0)return 0;if(u.dash>0){if(u.play
  if(!o.flat){if(u.rec>0||(u.wind>0&&u.windT>.3)){m=1.8;c='#ffd166';tag='核心 '}else if(front<-.35){m=1.4;c='#ff9d7a';tag='背刺 '}else if(u.hard)m=.7
   if(by.player&&!u.player){if(front<-.35||u.seen<=0)m*=1+V(by,'amb');if(u.hp<u.mhp*.5)m*=1+V(by,'exe')}
   if(o.cr){m*=2;c='#ffd166';tag='重击 '}}
- if(u.zone&&u.zone.k==='brine')m*=1.4;if(u.brk>0)m*=1.3;m*=1-V(u,'def');
+ if(u.zone&&u.zone.k==='brine')m*=1.4;if(u.brk>0)m*=1.3;m*=1-V(u,'def');const gp=gapOf(by,u);m*=press(by,u);if(gp<=-4&&by.player)c='#93a3a1';
  let d=base*m;if(u.shd&&u.shd.hp>0&&!o.dot){const a=Math.min(u.shd.hp,d);u.shd.hp-=a;d-=a;if(by&&!by.dead&&!by.player)skHit(u,by,u.shd.el,'ut',u.shd.d);emit('guard',{el:u.shd.el});if(d<=0)return 0}if(u.wd>0&&!o.dot){const a=Math.min(u.wd,d);u.wd-=a;d-=a;emit('guard',{el:'light'});if(d<=0)return 0}if(!u.player&&!by.player)d*=.6;u.hp-=d;u.flash=o.dot?Math.max(u.flash,.3):o.sk?Math.max(u.flash,.5):1;u.last=G.t;u.hitby=by;by.last=G.t;
- if(!u.player&&!o.dot){u.seen=4;if(u.K.eat!=='plant'&&u.hp/u.mhp>.3){u.tgt=by;u.flee=null}else{u.flee=by;u.fleeT=3}}
+ if(!u.player&&!o.dot){u.seen=4;if(u.K.eat!=='plant'&&(u.hp/u.mhp>.3||gp<=-4)){u.tgt=by;u.flee=null}else{u.flee=by;u.fleeT=3}}
  if(u.player||by.player)num(u.x+rnd(-14,14),u.y-dim(u)[1]-12,Math.round(d),u.player?'#ff7a7a':c);
  if(u.player){G.hurt=1;G.shake=Math.min(1,G.shake+.4);u.open=0;emit('hurt',{d,a:to+Math.PI,big:d>u.mhp*.2});
   if(F(u,'thn')&&!o.flat&&!by.dead)hurt(by,u,atk(u)*V(u,'thn'),{flat:1})}
@@ -121,7 +126,7 @@ function die(u,by){u.dead=true;u.dt=0;u.eater=by;if(u.by){u.by.grab=null;u.by=nu
  if(u.player){emit('dead',by);return}
  if(u===G.lord){G.lord=null;for(const v of G.us)if(v.tmp)v.tgt=null;for(let i=0;i<4;i++)burst(u.x,u.y,30,[1,.8,.4],420);}
  else if(!u.tmp)G.respawn.push({k:u.kind,t:rnd(3,8)});
- if(by.player){by.kills++;by.gulp=1;by.fz=Math.min(5,(by.fz||0)+1);by.fzt=4.5;if(by.ch<2)by.ch++;for(const v of G.us)if(v!==by&&v!==u&&!v.dead&&v.kind!=='lord'){const d=dst(u,v);if(d<260){const k=(1-d/260)*520;v.vx+=(v.x-u.x)/d*k;v.vy+=(v.y-u.y)/d*k;v.stun=Math.max(v.stun,.35);v.wind=0;v.sq=Math.max(v.sq||0,.7);v.sqa=Math.atan2(v.y-u.y,v.x-u.x)}}for(let i=0;i<14;i++){const a=rnd(TAU),v=rnd(90,330);G.fx.push({x:u.x+rnd(-20,20),y:u.y+rnd(-20,20),vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:rnd(9,19)*Math.min(1.3,u.s+.3),c:colOf(sprOf(u)),t:0,l:1.5,suck:by})}const diff=by.cp-u.cp,f=diff>4?Math.max(.4,1-(diff-4)*.12):1;gain(by,u.K.xp*f);by.hp=Math.min(by.mhp,by.hp+u.mhp*.16+4+by.mhp*V(by,'kill'));by.rageT=5;if(F(by,'bom')&&!G.bm){G.bm=1;const d0=atk(by)*V(by,'bom');emit('burst',{x:u.x,y:u.y,r:170,el:'heat'});for(const v of G.us.slice())if(v!==u&&!v.player&&!v.dead&&dst(u,v)<170+dim(v)[1])hurt(v,by,d0,{flat:1,sk:1});G.bm=0}
+ if(by.player){by.kills++;by.gulp=1;by.fz=Math.min(5,(by.fz||0)+1);by.fzt=4.5;if(by.ch<2)by.ch++;for(const v of G.us)if(v!==by&&v!==u&&!v.dead&&v.kind!=='lord'){const d=dst(u,v);if(d<260){const k=(1-d/260)*520;v.vx+=(v.x-u.x)/d*k;v.vy+=(v.y-u.y)/d*k;v.stun=Math.max(v.stun,.35);halt(v);v.sq=Math.max(v.sq||0,.7);v.sqa=Math.atan2(v.y-u.y,v.x-u.x)}}for(let i=0;i<14;i++){const a=rnd(TAU),v=rnd(90,330);G.fx.push({x:u.x+rnd(-20,20),y:u.y+rnd(-20,20),vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:rnd(9,19)*Math.min(1.3,u.s+.3),c:colOf(sprOf(u)),t:0,l:1.5,suck:by})}const diff=by.cp-u.cp,f=diff>4?Math.max(.4,1-(diff-4)*.12):1;gain(by,u.K.xp*f);by.hp=Math.min(by.mhp,by.hp+u.mhp*.16+4+by.mhp*V(by,'kill'));by.rageT=5;if(F(by,'bom')&&!G.bm){G.bm=1;const d0=atk(by)*V(by,'bom');emit('burst',{x:u.x,y:u.y,r:170,el:'heat'});for(const v of G.us.slice())if(v!==u&&!v.player&&!v.dead&&dst(u,v)<170+dim(v)[1])hurt(v,by,d0,{flat:1,sk:1});G.bm=0}
   for(const o of [...u.K.diet,...(EDIET[u.K.spr]||[]),...u.K.diet.map(o=>TREE[o].el)])by.diet[o]=Math.min(5,(by.diet[o]||0)+1);emit('kill',u)}
  else{by.hung=0;by.hp=Math.min(by.mhp,by.hp+u.mhp*.4);by.tgt=null;grow(by,u.K.xp||20)}}
 function grow(u,x){u.xp+=x;if(u.xp>60&&u.cp<G.base+u.K.cp[1]){u.xp=0;u.cp++;u.mhp*=1.05;u.hp=Math.min(u.mhp,u.hp+20);u.s=sizeOf(u)}} // AI 也会成长
@@ -154,11 +159,11 @@ function dash(u,ax,ay){if(u.ch<1||u.dash>0||u.stun>0)return false;if(u.by){u.by.
 function strike(u){const m=mouth(u),R=reach(u);let best=null,bd=1e9;for(const v of G.us){if(v===u||v.dead)continue;if(Math.abs(v.x-u.x)>500||Math.abs(v.y-u.y)>500)continue;if(!u.player&&!v.player&&v.kind===u.kind)continue;
    const d=segd(v,m.x,m.y),a=Math.abs(angd(u.a,Math.atan2(v.y-u.y,v.x-u.x)));if(d<R*.62&&(a<1||d<4)&&d<bd){bd=d;best=v}}
  if(u.player)emit('bite',!!best);
- if(!best){u.rec=u.player?.28:heavy(u)?1:.6;u.cd=.5;return}
+ if(!best){const big=!u.player&&u.tgt?.player&&gapOf(u,u.tgt)>=4;u.rec=u.player?.28:big?.3:heavy(u)?1:.6;u.cd=big?.3:.5;return}
  u.cd=u.player?(.72-u.windT)*(1-.07*(u.fz||0)):rnd(1.1,1.7);const lv=F(u,'grip')?V(u,'grip'):GRIP[u.K.spr]&&!u.player?1.15:0;const gulped=u.player&&best.kind!=='lord'&&best.cp<=u.cp-4&&best.dash<=0;if(gulped)best.hp=Math.min(best.hp,1);hurt(best,u,atk(u),{cr:u.player&&Math.random()<V(u,'crit')});
- if(u.player)biteMark(u,best);if(!best.dead){if(u.player&&F(u,'dot'))best.poi={t:3,k:.5,d:atk(u)*V(u,'dot')/6,by:u};if(F(u,'slow'))best.slow=Math.max(best.slow,V(u,'slow')*(u.player?1:.5));if(u.player&&Math.random()<V(u,'stun')){best.stun=Math.max(best.stun,best.kind==='lord'?.2:.7);best.wind=0;emit('strike',{x:best.x,y:best.y,el:'shock'})}}
- if(lv&&!best.dead&&!best.dash&&best.kind!=='lord'&&(u.player||u.s>best.s*.9)&&(!best.player||Math.random()<.6)){if(best.grab){best.grab.u.by=null;best.grab=null}if(!best.by){u.grab={u:best,t:lv,k:.3};best.by=u;best.wind=0}}
- else if(!best.dead){{const kb=(u.player?300:150)*clamp(u.s/best.s,.25,1.3);best.vx+=Math.cos(u.a)*kb;best.vy+=Math.sin(u.a)*kb;if(u.player)best.stun=Math.max(best.stun,best.kind==='lord'?0:.26)}}}
+ if(u.player)biteMark(u,best);if(!best.dead){if(u.player&&F(u,'dot'))best.poi={t:3,k:.5,d:atk(u)*V(u,'dot')/6,by:u};if(F(u,'slow'))best.slow=Math.max(best.slow,V(u,'slow')*(u.player?1:.5));if(u.player&&Math.random()<V(u,'stun')){best.stun=Math.max(best.stun,best.kind==='lord'?.2:.7);halt(best);emit('strike',{x:best.x,y:best.y,el:'shock'})}}
+ if(lv&&!best.dead&&!best.dash&&best.kind!=='lord'&&(u.player||u.s>best.s*.9)&&(!best.player||Math.random()<.6)){if(best.grab){best.grab.u.by=null;best.grab=null}if(!best.by){u.grab={u:best,t:lv*(gapOf(best,u)>=4?.4:1),k:.3};best.by=u;halt(best)}}
+ else if(!best.dead){{const kb=(u.player?300:150)*(u.player&&gapOf(best,u)>=4?.25:1)*clamp(u.s/best.s,.25,1.3);best.vx+=Math.cos(u.a)*kb;best.vy+=Math.sin(u.a)*kb;if(u.player)best.stun=Math.max(best.stun,best.kind==='lord'||gapOf(best,u)>=4?0:gapOf(best,u)>=2?.14:.24)}}}
 
 function near(u,r,f){let b=null,bd=r;for(const v of G.us){if(v===u||v.dead)continue;const d=dst(u,v);if(d<bd&&f(v)){bd=d;b=v}}return b}
 const might=u=>(u.cp+(heavy(u)?3:0)+(u.K.eat==='meat'?2:0))*(.45+.55*u.hp/u.mhp);
@@ -167,14 +172,14 @@ function sight(v,b){return v.player?(v.open>0?1.3:1)*b*(1-V(v,'hid'))*(v.dash>0?
 function think(u){const p=G.p,K=u.K,lord=u.kind==='lord';u.think=rnd(.18,.36);
  if(u.tgt&&(u.tgt.dead||(!lord&&dst(u,u.tgt)>900)||(u.tgt.player&&!lord&&dst(u,u.tgt)>sight(u.tgt,760)&&u.seen<=0)))u.tgt=null;
  if(lord){u.tgt=p&&!p.dead?p:null;return}
- const low=u.hp/u.mhp<.3;
+ const low=u.hp/u.mhp<.3&&!(u.tgt===p&&p&&gapOf(u,p)>=4);
  const danger=near(u,K.eat==='plant'?300:260,v=>v.tgt===u||(v.player?dst(u,v)<sight(v,K.eat==='plant'?230:0)||(low&&dst(u,v)<sight(v,380)):v.K.eat!=='plant'&&might(v)>might(u)*1.35&&(K.eat==='plant'||v.K.eat==='meat')));
  if(danger&&(K.eat==='plant'||low||(danger.tgt===u&&might(danger)>might(u)*1.35))){u.flee=danger;u.fleeT=1.1;u.tgt=null;if(danger.player)u.seen=3;return}
  if(u.tgt)return;
  if(K.eat!=='plant'&&!low&&(u.hung>.45||K.eat==='meat')){
   let hunters=0;for(const v of G.us)if(v.tgt===p&&!v.dead)hunters++;
   const ok=p&&!p.dead&&p.live&&G.t-p.born>14&&hunters<(p.done<1?1:p.done<2?2:3)+(G.map>1?1:0)+(G.map>6?1:0);
-  const t=near(u,K.eat==='meat'?620:380,v=>v.player?ok&&dst(u,v)<sight(v,480)&&(K.eat==='meat'?Math.random()<.5:Math.random()<.12)&&!(heavy(u)&&p.done<(u.kind==='apex'?2:1)):v.kind!==u.kind&&v.kind!=='lord'&&might(v)<might(u)*.95&&u.hung>.45);
+  const t=near(u,K.eat==='meat'?620:380,v=>v.player?ok&&dst(u,v)<sight(v,gapOf(u,v)>=6?210:gapOf(u,v)>=4?330:480)&&(K.eat==='meat'?Math.random()<.5:Math.random()<.12)&&!(heavy(u)&&p.done<(u.kind==='apex'?2:1)):v.kind!==u.kind&&v.kind!=='lord'&&might(v)<might(u)*.95&&u.hung>.45);
   if(t){u.tgt=t;if(t.player){u.seen=5;emit('hunted',u)}return}}
  if(K.eat!=='meat'&&u.hung>.3){let b=null,bd=420;for(const f of G.food){const d=Math.abs(f.x-u.x)+Math.abs(f.y-u.y);if(d<bd){bd=d;b=f}}u.fd=b}else u.fd=null;
  u.wa+=rnd(-.7,.7);if(Math.hypot(u.x,u.y)>WORLD-300)u.wa=Math.atan2(-u.y,-u.x)+rnd(-.6,.6);
@@ -190,7 +195,7 @@ function drive(u,dt){let a=u.wa,g=.42,K=u.K;if(u.cast){const c=u.cast;if((c.t-=d
  if(u.fleeT>0&&u.flee){u.fleeT-=dt;a=Math.atan2(u.y-u.flee.y,u.x-u.flee.x)+Math.sin(G.t*3+u.ph)*.35;g=1.12;const r=Math.hypot(u.x,u.y);if(r>WORLD-250)a=Math.atan2(-u.y,-u.x)+1.1;
   if(dst(u,u.flee)<130&&u.ch>=1&&Math.random()<dt*(K.eat==='plant'?.8:1.4))dash(u,Math.cos(a),Math.sin(a))}
  else if(u.tgt){const t=u.tgt,lord=u.kind==='lord',m=mouth(u),d=segd(t,m.x,m.y);a=Math.atan2(t.y+t.vy*.18-u.y,t.x+t.vx*.18-u.x);g=1;
-  if(u.wind>0)g=.25;else if(u.rec>0)g=.1;else if(d<reach(u)*.75&&Math.abs(angd(u.a,a))<.7)bite(u,lord?.62:heavy(u)?.55:.42);
+  if(u.wind>0)g=.25;else if(u.rec>0)g=.1;else if(d<reach(u)*.75&&Math.abs(angd(u.a,a))<.7)bite(u,(lord?.62:heavy(u)?.55:.42)*(t.player&&gapOf(u,t)>=4?.7:1));
   else if(u.cd>.3){a+=1.25*(u.id%2?1:-1);g=.75}
   else if(d>150&&d<430&&u.ch>=1&&Math.abs(angd(u.a,a))<.3&&!lord&&(u.kind==='carn'||u.kind==='apex')&&Math.random()<dt*.35){u.aim=lord?.75:.5}
  }else if(u.fd&&G.food.includes(u.fd)){a=Math.atan2(u.fd.y-u.y,u.fd.x-u.x);g=.6;if(dst(u,u.fd)<dim(u)[0]+14){eat(u,u.fd)}}
@@ -222,6 +227,7 @@ function step(dt){G.t+=dt;G.shake=Math.max(0,G.shake-dt*2.5);G.hurt=Math.max(0,G
   const wl=F(u,'tail');if(wl&&u.player){u.wt=(u.wt||0)-dt;if(u.wt<=0){const v=near(u,190*u.s+80,v=>Math.cos(angd(u.a,Math.atan2(v.y-u.y,v.x-u.x)))<-.15);if(v){u.wt=1.2;u.whipT=.35;u.whipA=Math.atan2(v.y-u.y,v.x-u.x);hurt(v,u,atk(u)*V(u,'tail'),{flat:1})}}}
   if(u.whipT>0)u.whipT-=dt;
   // 移动
+  if(!u.player&&G.p&&gapOf(u,G.p)>=4){const g=gapOf(u,G.p);u.stun=Math.min(u.stun,g>=6?0:.12);if(u.slow>0)u.slow-=dt*2} // 高你 4 级以上：几乎定不住，6 级以上完全定不住
   let sp=u.K.sp*(u.zone&&u.zone.k==='cold'?.68:1)*(1+.04*(u.fz||0))*(u.slow>0?.55:1)*(1+V(u,'spd')),mx=u.mx,my=u.my;if(u.stun>0||u.by)mx=my=0;if(u.rec>0)sp*=.45;if(u.wind>0&&u.player)sp*=.7;if(u.grab)sp*=.75;
   if(u.player){const f=mx*Math.cos(u.a)+my*Math.sin(u.a);if(f<0)sp*=.72}
   if(u.dash>0){u.dash-=dt;const v=u.kind==='lord'?900:u.player?860:720;u.vx=Math.cos(u.da)*v;u.vy=Math.sin(u.da)*v;

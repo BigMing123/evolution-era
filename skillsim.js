@@ -7,7 +7,7 @@ function skHit(p,v,el,sid,d){if(v.dead)return;const big=v.kind==='lord',E=EL[el]
  if(el==='light')p.hp=Math.min(p.mhp,p.hp+p.mhp*.008);if(el==='blood')p.hp=Math.min(p.mhp,p.hp+p.mhp*.013);
  if(v.dead){if(v.mark&&v.mark.sid!==sid)react(p,v,v.mark.el,el);return}
  const a=Math.atan2(v.y-p.y,v.x-p.x),st=t=>v.stun=Math.max(v.stun,big?t*.3:t);
- if(el==='shock'){st(.4);v.wind=0}
+ if(el==='shock'){st(.4);halt(v)}
  if(el==='vortex'){v.vx-=Math.cos(a)*(big?90:300);v.vy-=Math.sin(a)*(big?90:300);v.slow=Math.max(v.slow,.6)}
  if(el==='toxin')v.poi={t:3,k:.5,d:d*.12,by:p};
  if(el==='slime')v.slow=Math.max(v.slow,2.6);
@@ -15,7 +15,7 @@ function skHit(p,v,el,sid,d){if(v.dead)return;const big=v.kind==='lord',E=EL[el]
  if(el==='cold'){v.slow=Math.max(v.slow,1.8);if(v.chill>0){st(1);v.chill=0;v.ice=big?.3:1}else v.chill=2.5}
  if(el==='sonic'){v.vx+=Math.cos(a)*(big?120:460);v.vy+=Math.sin(a)*(big?120:460);st(.2)}
  if(el==='heat')v.poi={t:2,k:.3,d:d*.1,by:p,hot:1};
- if(el==='ink'&&!big){v.tgt=null;v.flee=p;v.fleeT=1.6;v.aim=0;v.wind=0}
+ if(el==='ink'&&!big){v.tgt=null;v.flee=p;v.fleeT=1.6;v.aim=0;halt(v)}
  const mk=v.mark;if(mk&&mk.t>0&&mk.sid!==sid&&!(v.rxcd>0)){v.mark=null;v.rxcd=.7;react(p,v,mk.el,el)}else if(!mk||mk.t<=0||mk.sid===sid)v.mark={el,sid,t:4.5}}
 // 咬的元素：头上部位（或毒腺、电囊）最后一次选的材质
 function biteEl(p){let el=null;for(const c of p.path){const P=TREE[c.p];if(P.z!=='头'&&c.p!=='毒腺'&&c.p!=='电囊')continue;el=c.o===undefined?el||P.el:P.o[c.o].el||el}return el}
