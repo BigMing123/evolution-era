@@ -7,18 +7,25 @@ const L10N={en:{title:'Evolution Era',go:'Start',cont:'Continue',fresh:'New game
   maps:['Primordial Ocean','Plankton Layer','Diatom Colony','Micro Food Web','Open-Ocean Drift','Marine Snow','Sponge Gardens','Seafloor Sediment','Ancient Reef','Coral Colony','Seagrass Forest','Continental Shelf'],
   env:['Calm water. Learn to hunt','Sunlit pools heal you','Hide in diatom thickets to lose hunters','Whirlpools pull everything in','Ride the currents to go faster','Cold patches slow you, but hold more food','Sponges blast water and push you away','Low oxygen: stay too long and you lose health','Hot vents erupt. Leave when they glow','Salty water: everyone inside takes more damage','Hide in seagrass to lose hunters','Swells push the whole sea back and forth'],
   fus:a=>a.join(' + ')+' Fusion!',
-  dash:'Dash',newp:'New part',sec:'s',stat:'Stats',st:['Attack','Health','Defense','Speed','Recovery','Haste'],lvw:'Level ',abil:'Abilities',dashd:'Dash forward and avoid hits',foe:{t:'Nearest foe',hard:'hard shell',grip:'grabs you',slow:'slows you',spd:'fast',reg:'heals itself',shoot:'shoots',charge:'charges',nova:'shockwave',spit:'spits',summon:'calls helpers',none:'nothing special'},upg:'Upgrade',swp:'Swap to',},
+  dash:'Dash',newp:'New part',sec:'s',stat:'Stats',st:['Attack','Health','Defense','Speed','Recovery','Haste'],lvw:'Level ',pause:'Leave and save',saved:'Your creature has left the water. Progress is saved in this browser.',abil:'Abilities',dashd:'Dash forward and avoid hits',foe:{t:'Nearest foe',hard:'hard shell',grip:'grabs you',slow:'slows you',spd:'fast',reg:'heals itself',shoot:'shoots',charge:'charges',nova:'shockwave',spit:'spits',summon:'calls helpers',none:'nothing special'},upg:'Upgrade',swp:'Swap to',},
  zh:{title:'进化纪元',go:'开始',cont:'继续',fresh:'新游戏',win:'陆地就在前方',lord:'霸主出现了，正在追你',grats:'恭喜你！',up:'进化到了更高级的环境',
   maps:['原始海洋','浮游水层','硅藻群落','微型食物网','远洋浮游带','海洋雪原','海绵群落','海底沉积区','原始礁石区','珊瑚群落','海草森林','大陆架浅海'],
   env:['水流平静，先学会捕猎','待在阳光里会回血','躲进硅藻丛，敌人看不见你','漩涡会把所有东西吸进去','顺着洋流游，速度更快','寒冷区会变慢，但食物更多','海绵会喷水，把你推开','缺氧区待久了会掉血','热泉会喷发，变亮时快离开','高盐区里，谁挨打都更疼','躲进海草，敌人看不见你','涌浪会把整片海来回推'],
   fus:a=>a.join('')+'融合！',
-  dash:'冲刺',newp:'新部位',sec:' 秒',stat:'数值',st:['攻击','血量','防御','速度','恢复','技能恢复'],lvw:'等级 ',abil:'特殊能力',dashd:'向前冲，途中打不到你',foe:{t:'最近的对手',hard:'硬壳',grip:'会抓住你',slow:'咬中让你变慢',spd:'游得快',reg:'会自己回血',shoot:'会远程攻击',charge:'会冲撞',nova:'会放冲击波',spit:'会吐飞弹',summon:'会叫帮手',none:'没有特殊能力'},upg:'升级',swp:'换成',}};
+  dash:'冲刺',newp:'新部位',sec:' 秒',stat:'数值',st:['攻击','血量','防御','速度','恢复','技能恢复'],lvw:'等级 ',pause:'暂停并保存',saved:'你已退场，进度存在这个浏览器里，继续就会重新出场',abil:'特殊能力',dashd:'向前冲，途中打不到你',foe:{t:'最近的对手',hard:'硬壳',grip:'会抓住你',slow:'咬中让你变慢',spd:'游得快',reg:'会自己回血',shoot:'会远程攻击',charge:'会冲撞',nova:'会放冲击波',spit:'会吐飞弹',summon:'会叫帮手',none:'没有特殊能力'},upg:'升级',swp:'换成',}};
 const store={get(k){try{return JSON.parse(localStorage.getItem('evo.'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('evo.'+k,JSON.stringify(v))}catch(e){}}};
 let lang=store.get('lang')==='zh'?'zh':'en',T=L10N[lang],save=store.get('run');if(!(save&&save.map>=1&&save.map<=MAPN&&save.org))save=null;
 // 存档：身体路线 path + 当前主动技能 act。旧存档没有路线，就按进度补长一只
 const clean=(o,map=1)=>{const a=o&&(o.act||o.atk||o.ut||o.mv),ok=c=>c&&TREE[c.p]&&(c.o===undefined||TREE[c.p].o[c.o]),path=[],seen={};if(Array.isArray(o?.path)){for(const c of o.path)if(ok(c)&&path.length<36&&(c.o===undefined?!seen[c.p]:seen[c.p])){seen[c.p]=1;path.push(c.o===undefined?{p:c.p}:{p:c.p,o:c.o})}}else if(map>1)path.push(...growPath((map-1)*3));
  return{seed:o?.seed||1+Math.random()*9e4|0,path,act:a&&ORG[a.id]?{id:a.id,lv:clamp(a.lv|0,1,40)}:null}};
 const snap=()=>({seed:p.seed,path:p.path,act:p.org.act});
+// 中途存档 snap={v, me 角色, world 世界}：退场、切走、关掉网页时，以及游戏中每 10 秒，各存一次
+let snap0=store.get('snap');if(!(save&&snap0&&snap0.v===SNAP_V&&snap0.me&&snap0.me.map===save.map&&snap0.world))snap0=null;
+let alive=false; // 退场后，这个页面里的世界还在转
+function keepNow(){if(state==='menu'){if(!snap0||!alive)return false;snap0.world=worldSave();store.set('snap',snap0);return true}
+ if(!p||p.dead||warp.on===1||state!=='play'&&state!=='pause')return false;const me=charSave(p);me.opts=opts;me.win=winT>0;snap0={v:SNAP_V,me,world:worldSave()};store.set('snap',snap0);return true}
+const dropSnap=()=>{snap0=null;alive=false;store.set('snap',null)};
+let winT=0,keepT=0;
 let state='menu',cam={x:0,y:0},zoom=1,vw=1,vh=1,ox=0,oy=0,rot=false,dpr=1,q=1,p=null;
 const keys={},mouse={x:0,y:0},stick={id:null,x:0,y:0,ox:0,oy:0};
 // 永远横屏：手机竖拿时整个画面转 90°；电脑窄窗口则留黑边
@@ -196,7 +203,7 @@ function useSkill(){if(state!=='play'||!p||p.dead||warp.on===1)return;if(!p.org.
 const otext=o=>{const D=ORG[o];const i=ACN.indexOf(D.ac);return[SNAME[lang][D.el][i],lang==='zh'?AC[D.ac].zh+'，'+EL[D.el].zh[1]:AC[D.ac].en+', '+EL[D.el].en[1]]};
 // 唯一的主动技能按钮：4 格斜条 = 等级（满 4 格后换一种颜色再来一轮）；冷却 = 扇形遮罩
 const TIER=[null,'#ffffff','#ffd45e'];
-function skills(){const e=skEl,o=p.org.act,id=o?.id,mv=!id||MOVES.includes(ORG[id].ac),lv=o?o.lv:1,f=mv?(p.ch>=1?1:p.rc):1-Math.max(0,p.acd.act||0)/AC[ORG[id].ac].cd,ready=f>=1,s=[id,lv,ready,lang].join('|');
+function skills(){const e=skEl,o=p.org.act,id=o?.id,mv=!id||MOVES.includes(ORG[id].ac),lv=o?o.lv:1,f=mv?(p.ch>=1?1:p.rc):1-Math.max(0,p.acd.act||0)/(AC[ORG[id].ac].cd*CDF(lv)),ready=f>=1,s=[id,lv,ready,lang].join('|');
  if(Math.abs(f-e.f)>.012||f>=1&&e.f<1){e.f=f;e.m.style.setProperty('--cd',(f>=1?0:(1-f)*360).toFixed(0)+'deg')}
  if(s===e.s)return;const was=e.s.split('|');e.s=s;const u=id?SkillIcon.url(id):SKILL_ART.dash;if(u)e.b.style.backgroundImage=`url(${u})`;else e.s='';
  const tier=Math.min(2,(lv-1)/4|0),n=lv>12?4:(lv-1)%4+1,c=TIER[tier]||(id?`rgb(${EL[ORG[id].el].c.map(v=>v*255|0)})`:'#2fe0c2');e.b.style.setProperty('--on',c);e.i.forEach((x,i)=>x.className=i<n?'on':'');
@@ -205,8 +212,8 @@ const pn=id=>lang==='zh'?id:TREE[id].en,later=[];
 function slots(){if(p.picks>0&&!opts&&!p.dead&&!warp.on){opts=options(p);if(statOn())stat()}const own=geneOf(p.path).parts.sort((a,b)=>b.o.length-a.o.length),sig=lang+(opts?'?'+JSON.stringify(opts):p.path.length+'_'+p.seed);if(sig===slotSig)return;slotSig=sig;later.length=0;const box=$('slots');box.textContent='';box.className=opts?'pick':'';
  if(!opts){for(const w of own){const d=document.createElement('div'),c=document.createElement('canvas');d.className='slot';d.setAttribute('role','img');d.setAttribute('aria-label',pn(w.id));d.append(c);box.append(d);later.push(()=>partPic(p.path,w.id,c,LIVE.$me))}return}
  opts.forEach((o,i)=>{const col=document.createElement('div'),d=document.createElement('button'),c=document.createElement('canvas'),t=document.createElement('p'),b=document.createElement('b'),de=document.createElement('small'),tag=(k,x)=>{const e=document.createElement('em');e.className=k;e.textContent=x;t.append(e)};col.className='col';d.className='slot opt';d.append(c);let name;
-  if(typeof o==='string'){icon(o,c);const D=ORG[o],A=AC[D.ac],cur=p.org.act,lv=nextLv(o),same=!!cur&&cur.id===o,tx=otext(o),x=l=>A.sh?Math.round(A.p(eff(l))*100)+'%':A.p(eff(l)).toFixed(1),y=same?x(cur.lv)+' → '+x(lv):x(lv),up=same||!cur&&D.ac==='rush';name=tx[0];
-   b.textContent=A.sh?(lang==='zh'?'挡住 '+y+' 血量':'Blocks '+y+' health'):lang==='zh'?'顶咬 '+y+' 口':'= '+y+' bites';d.style.borderColor=`rgb(${EL[D.el].c.map(v=>v*255|0)})`;tag(up?'up':'sw',(up?T.upg:T.swp)+' Lv'+(up?(cur?cur.lv:1)+'→'+lv:lv));de.textContent=tx[1]}
+  if(typeof o==='string'){icon(o,c);const D=ORG[o],A=AC[D.ac],cur=p.org.act,lv=nextLv(o),same=!!cur&&cur.id===o,tx=otext(o),x=l=>A.sh?Math.round(A.p(l)*100)+'%':A.p(l).toFixed(1),y=same?x(cur.lv)+' → '+x(lv):x(lv),up=same||!cur&&D.ac==='rush';name=tx[0];
+   b.textContent=A.sh?(lang==='zh'?'挡住 '+y+' 血量':'Blocks '+y+' health'):lang==='zh'?'顶咬 '+y+' 口':'= '+y+' bites';d.style.borderColor=`rgb(${EL[D.el].c.map(v=>v*255|0)})`;tag(up?'up':'sw',(up?T.upg:T.swp)+' Lv'+(up?(cur?cur.lv:1)+'→'+lv:lv));de.textContent=same?upText(D.ac,cur.lv,lv)[lang]:tx[1]}
   else{const P=TREE[o.p],q=o.o===undefined?null:P.o[o.o],k=q?q.fx:P.b,D=PV[k],a=F(p,k),n=tally([...p.path,o])[k];name=q?(lang==='zh'?q.n:q.en):pn(o.p);if(o.alt||!q)tag(q?'sw':'up',q?pn(o.p):T.newp);
    b.textContent=D[lang][0]+' '+(a?D.t(a)+' → ':'')+D.t(n)+(D.sec?T.sec:'');de.textContent=D[lang][1];later.push(()=>partPic([...p.path,o],o.p,c))}
   t.append(name,b,de);d.setAttribute('aria-label',name);col.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();choose(i)});d.onclick=()=>choose(i);col.append(t,d);box.append(col)})}
@@ -305,7 +312,7 @@ function feel(k,d){
 function events(){const E=G.ev;G.ev=[];if(state==='menu')return;for(const[k,d]of E){if(k==='kill')feel(k,d),sfx(k,d);else sfx(k,d),feel(k,d);
   if(k==='bite')p.biteT=.18;
   if(k==='dead')setTimeout(finish,900);
-  if(k==='win'){p.inv=99;p.cp=power(p);setTimeout(()=>{if(G.map>=MAPN)finish();else if(state==='play'&&!p.dead){warp.on=1;warp.t=0;banner(G.map+1,true);sfx('evo')}},1000)}
+  if(k==='win'){p.inv=99;p.cp=power(p);winT=1}
   if(k==='lord')alertLord();
   FX.on(k,d);
   if(k==='burst'){J.stop=Math.max(J.stop,.045);J.punch=Math.max(J.punch,.8);G.shake=Math.min(1,G.shake+.55);wave(d.x,d.y,d.r/290,1.1);sparks(d.x,d.y,0,16,950,EL[d.el].c,Math.PI);buzz(30)}
@@ -317,20 +324,26 @@ function events(){const E=G.ev;G.ev=[];if(state==='menu')return;for(const[k,d]of
 let endAt=0;const eraStart=n=>Math.floor((n-1)/4)*4+1;
 function persist(){store.set('run',save)}
 // 进入一张图；每个时代开头记录一次器官，死亡后从那里恢复
-function enter(n,org){const o=clean(org,n),keep=warp.on===1&&p?p.pq:[];if(n===eraStart(n)||!save)save={map:n,org:o,era:o};else save={...save,map:n,org:o};persist();reset(n);dress(n);p=mkPlayer(o);p.seed=o.seed;growAll();growMe();p.hp=p.mhp;p.s=p.sT;stat(false);p.pq=[...keep];p.picks=keep.length;p.live=true;p.inv=4;cam.x=p.x;cam.y=p.y;opts=null;slotSig='';Object.assign(J,{stop:0,slow:0,punch:0,chain:0,sparks:[],waves:[],ghosts:[],cuts:[],names:[]});FX.clear()}
-function finish(){if(state!=='play')return;state='end';endAt=performance.now();$('hud').hidden=true;$('end').hidden=false;p.cp=p.lv;$('score').textContent='Lv '+p.lv;$('last').textContent=p.dead?'':T.win;
+// 重新出场：世界还在转就直接进去；网页关过，就先把世界读回来
+function comeBack(s){if(!(alive&&G.map===s.me.map)){worldLoad(s.world);dress(G.map);p=join(s.me);growAll()}else p=join(s.me);alive=false;growMe();stat(false);cam.x=p.x;cam.y=p.y;opts=s.me.opts||null;slotSig='';winT=s.me.win?1:0;Object.assign(J,{stop:0,slow:0,punch:0,chain:0,sparks:[],waves:[],ghosts:[],cuts:[],names:[]});FX.clear();wave(p.x,p.y,.8,.8)}
+// 暂停 = 退场：先存角色，再离开。世界不停
+function pause(){if(state!=='play'||!p||p.dead||warp.on===1||!keepNow())return;stat(false);sfx('evo');wave(p.x,p.y,.8,.8);leave(p);p=null;alive=true;state='menu';opts=null;slotSig='';winT=0;stick.id=null;for(const k in keys)keys[k]=0;$('hud').hidden=true;$('start').hidden=false;menu()}
+function enter(n,org){dropSnap();winT=0;const o=clean(org,n),keep=warp.on===1&&p?p.pq:[];if(n===eraStart(n)||!save)save={map:n,org:o,era:o};else save={...save,map:n,org:o};persist();reset(n);dress(n);p=mkPlayer(o);p.seed=o.seed;growAll();growMe();p.hp=p.mhp;p.s=p.sT;stat(false);p.pq=[...keep];p.picks=keep.length;p.live=true;p.inv=4;cam.x=p.x;cam.y=p.y;opts=null;slotSig='';Object.assign(J,{stop:0,slow:0,punch:0,chain:0,sparks:[],waves:[],ghosts:[],cuts:[],names:[]});FX.clear()}
+function finish(){if(state!=='play')return;dropSnap();winT=0;state='end';endAt=performance.now();$('hud').hidden=true;$('end').hidden=false;p.cp=p.lv;$('score').textContent='Lv '+p.lv;$('last').textContent=p.dead?'':T.win;
  if(p.dead){const e=eraStart(G.map);const k=clean(save.era,e);save={map:e,org:k,era:k}}else save=null;persist()}
-function begin(fresh){audio();$('start').hidden=$('end').hidden=true;$('hud').hidden=false;if(fresh===true)save=null;warp.on=2;warp.t=0;warp.z=.8;warp.f=1;enter(save?save.map:1,save?save.org:{});banner(G.map);stick.id=null;stick.x=stick.y=0;state='play'}
-function menu(){T=L10N[lang];document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=T.title;$('title').textContent=T.title;$('statb').setAttribute('aria-label',T.stat);$('go').textContent=save?T.cont+' · '+T.maps[save.map-1]:T.go;$('fresh').textContent=T.fresh;$('fresh').hidden=!save;for(const b of $('lang').children)b.setAttribute('aria-pressed',b.dataset.l===lang)}
+function begin(fresh){audio();$('start').hidden=$('end').hidden=true;$('hud').hidden=false;if(fresh===true){save=null;dropSnap()}warp.on=2;warp.t=0;warp.z=.8;warp.f=1;let ok=false;if(save&&snap0){try{comeBack(snap0);ok=true}catch(e){console.warn(e)}}if(!ok)enter(save?save.map:1,save?save.org:{});banner(G.map);stick.id=null;stick.x=stick.y=0;state='play'}
+function menu(){T=L10N[lang];document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=T.title;$('title').textContent=T.title;$('statb').setAttribute('aria-label',T.stat);$('go').textContent=save?T.cont+' · '+T.maps[save.map-1]+(snap0?' Lv '+snap0.me.lv:''):T.go;$('saved').textContent=snap0?T.saved:'';$('pauseb').setAttribute('aria-label',T.pause);$('fresh').textContent=T.fresh;$('fresh').hidden=!save;for(const b of $('lang').children)b.setAttribute('aria-pressed',b.dataset.l===lang)}
 $('lang').onclick=e=>{const l=e.target.dataset?.l;if(l){lang=l;store.set('lang',l);menu()}};
 $('end').onclick=()=>{if(performance.now()-endAt>700)begin()};
 // 切出去自动暂停，回来后第一次触碰或移动鼠标继续
+addEventListener('pagehide',keepNow);
+$('pauseb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();wake()});$('pauseb').onclick=pause;
 const wake=()=>{if(state==='pause'){state='play';ac?.resume()}};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='play')state='pause';ac?.suspend()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){keepNow();if(state==='play')state='pause';ac?.suspend()}});
 
 /* ---------- 操作：左半屏拖动游动，右半屏点一下冲刺；电脑用鼠标引导或 WASD，点击或空格冲刺 ---------- */
 const DR=46;let imx=0,imy=0;const doDash=()=>useSkill();
-addEventListener('keydown',e=>{if(e.repeat)return;wake();keys[e.code]=1;if(state!=='play')return;if(e.code==='Tab'||e.code==='KeyC'){e.preventDefault();stat(!statOn())}if(e.code==='Space'){e.preventDefault();useSkill()}if(/^(Digit|Numpad)[123]$/.test(e.code))choose(+e.code.slice(-1)-1)});
+addEventListener('keydown',e=>{if(e.repeat)return;wake();keys[e.code]=1;if(state!=='play')return;if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();pause();return}if(e.code==='Tab'||e.code==='KeyC'){e.preventDefault();stat(!statOn())}if(e.code==='Space'){e.preventDefault();useSkill()}if(/^(Digit|Numpad)[123]$/.test(e.code))choose(+e.code.slice(-1)-1)});
 addEventListener('keyup',e=>{keys[e.code]=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 addEventListener('contextmenu',e=>e.preventDefault());
 $('gl').addEventListener('pointerdown',e=>{wake();if(state!=='play')return;const[x,y]=at2(e);if(e.pointerType==='mouse'){mouse.x=x;mouse.y=y;doDash()}
@@ -348,7 +361,7 @@ function control(){imx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLe
 
 /* ---------- 主循环 ---------- */
 let last=0,acc=0,slow=0;function frame(now){requestAnimationFrame(frame);let dt=Math.min(.1,(now-last)/1000||0);last=now;
- if(state!=='pause'){let rt=dt;if(J.stop>0){const k=Math.min(J.stop,dt);J.stop-=k;rt-=k;}if(J.slow>0){J.slow-=dt;rt*=.32}juice(Math.max(rt,dt*.35));if(state==='play')warpTick(dt);acc+=rt;
+ if(state!=='pause'){let rt=dt;if(J.stop>0){const k=Math.min(J.stop,dt);J.stop-=k;rt-=k;}if(J.slow>0){J.slow-=dt;rt*=.32}juice(Math.max(rt,dt*.35));if(state==='play'&&p){if(winT>0&&(winT-=dt)<=0){winT=0;if(!p.dead){if(G.map>=MAPN)finish();else{warp.on=1;warp.t=0;banner(G.map+1,true);sfx('evo')}}}if((keepT+=dt)>10){keepT=0;keepNow()}}if(state==='play')warpTick(dt);acc+=rt;
  const lo=G.lord;if(state==='play'&&lo){const d=dst(lo,p);if(d<1500&&(beat-=dt)<=0){beat=.5+d/1500*.75;sfx('beat')}}
  let n=0;while(acc>=1/60&&n++<5){acc-=1/60;if(state==='play'&&!p.dead&&warp.on!==1&&warp.f<.6)control();else if(p){p.mx=p.my=0}step(1/60);if(p?.biteT>0)p.biteT-=1/60;if(p?.lvt>0)p.lvt-=1/60}if(n>5)acc=0;events()}
  if(p){const k=1-Math.exp(-dt*6);cam.x+=(p.x+p.vx*.22-cam.x)*k;cam.y+=(p.y+p.vy*.22-cam.y)*k}else{cam.x=Math.cos(G.t*.03)*600;cam.y=Math.sin(G.t*.03)*600}

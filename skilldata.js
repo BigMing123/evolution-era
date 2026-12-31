@@ -15,18 +15,23 @@ const EL={
  ink:{m:11,c:[.5,.22,.85],c2:[.8,.6,1],zh:['墨','吓跑'],en:['Ink','scares off']}};
 const ELS=Object.keys(EL);
 // 招式：每个生物只有一个主动技能；cd 冷却；p(l) 总威力 = 相当于咬几口
-const RG=l=>.5+.3*l; // 远程和范围技能的成长：1 级 0.8，3 级 1.4，之后变慢
+// 技能成长：2 级 +30%，3 级 +25%……再往后每级稳定 +15% 以上；冷却每级短 5%，最短到六成
+const GL=l=>{let g=1;for(let i=2;i<=l;i++)g*=1.15+.15*.7**(i-2);return g},CDF=l=>Math.max(.6,.95**(l-1));
+const waves=l=>l>=8?3:l>=4?2:1,shots=l=>Math.min(12,4+l),pals=l=>Math.min(7,3+((l-1)>>1)); // 连爆次数、齐射发数、小伙伴数
 const AC={
- rush:{s:'act',m:1,cd:0,p:l=>1*(1+.2*l),zh:'冲过去撞伤敌人',en:'Dash through enemies'},
- blink:{s:'act',m:4,cd:0,p:l=>1.6*(1+.2*l),zh:'瞬移，两头爆开',en:'Teleport, blast both ends'},
- roll:{s:'act',m:8,cd:0,p:l=>1.8*(1+.2*l),zh:'无敌翻滚碾过去',en:'Roll over enemies, unhurt'},
- nova:{s:'act',m:1,cd:5.5,p:l=>RG(l),zh:'向四周爆开',en:'Blast all around'},
- volley:{s:'act',m:1,cd:4,p:l=>.52*(4+Math.floor(l))*RG(l),zh:'射出一排，自动瞄准',en:'Aimed volley'},
- beam:{s:'act',m:5,cd:7,p:l=>2*RG(l),zh:'向前持续喷射',en:'Sweeping beam ahead'},
- storm:{s:'act',m:8,cd:9,p:l=>4*RG(l),zh:'连续轰击附近敌人',en:'Strikes nearby enemies'},
- field:{s:'act',m:1,cd:9,p:l=>2.4*RG(l),zh:'原地留下一片区域',en:'Leaves a zone behind'},
- shield:{s:'act',m:3,cd:10,p:l=>.2+.04*l,sh:1,zh:'护盾，谁咬你谁遭殃',en:'Shield that strikes back'},
- swarm:{s:'act',m:6,cd:11,p:l=>3.6*RG(l),zh:'召唤小伙伴帮你打',en:'Summons helpers'}};
+ rush:{s:'act',m:1,cd:2.5,p:l=>.5*GL(l),zh:'冲过去撞伤敌人',en:'Dash through enemies'},
+ blink:{s:'act',m:4,cd:2.1,p:l=>1.92*GL(l),zh:'瞬移，两头爆开',en:'Teleport, blast both ends'},
+ roll:{s:'act',m:8,cd:2.1,p:l=>2.16*GL(l),zh:'无敌翻滚碾过去',en:'Roll over enemies, unhurt'},
+ nova:{s:'act',m:1,cd:5.5,p:l=>.8*GL(l)*(1+.35*(waves(l)-1)),zh:'向四周爆开',en:'Blast all around'},
+ volley:{s:'act',m:1,cd:4,p:l=>2.08*GL(l)*(shots(l)/5)**.7,zh:'射出一排，自动瞄准',en:'Aimed volley'},
+ beam:{s:'act',m:5,cd:7,p:l=>1.6*GL(l),zh:'向前持续喷射',en:'Sweeping beam ahead'},
+ storm:{s:'act',m:8,cd:9,p:l=>3.2*GL(l),zh:'连续轰击附近敌人',en:'Strikes nearby enemies'},
+ field:{s:'act',m:1,cd:9,p:l=>1.92*GL(l),zh:'原地留下一片区域',en:'Leaves a zone behind'},
+ shield:{s:'act',m:3,cd:10,p:l=>Math.min(.8,.24+.05*(l-1)),sh:1,zh:'护盾，谁咬你谁遭殃',en:'Shield that strikes back'},
+ swarm:{s:'act',m:6,cd:11,p:l=>2.88*GL(l)*(pals(l)/3)**.7,zh:'召唤小伙伴帮你打',en:'Summons helpers'}};
+// 升一级除了伤害还变了什么
+const upText=(ac,a,b)=>{const z=[],e=[],t=l=>(AC[ac].cd*CDF(l)).toFixed(1),r=()=>{z.push('范围更大');e.push('wider')};if(t(a)!==t(b)){z.push(`冷却 ${t(a)} → ${t(b)} 秒`);e.push(`cooldown ${t(a)} → ${t(b)}s`)}
+ if(ac==='volley'&&shots(b)>shots(a)){z.push('多射 1 发');e.push('+1 shot')}if(ac==='swarm'&&pals(b)>pals(a)){z.push('多 1 个伙伴');e.push('+1 helper')}if(ac==='nova'){if(waves(b)>waves(a)){z.push(`连爆 ${waves(b)} 次`);e.push(`${waves(b)} blasts`)}else r()}if(['field','blink','storm','beam','shield'].includes(ac))ac==='shield'?(z.push('反击更疼'),e.push('hits back harder')):r();return{zh:z.join('，'),en:e.join(', ')}};
 const ACN=Object.keys(AC),ASLOT=['act'],MOVES=['rush','blink','roll'];
 // 头部器官决定咬出来的元素印记，主动技能打上去就会引发组合反应
 const BITE_EL={claw:'blood',spike:'crystal',sucker:'vortex',sting:'toxin',pincer:'sonic',jawp:'heat'};

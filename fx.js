@@ -42,7 +42,7 @@ function under(){for(const e of G.sks){const E=EL[e.el];if(e.k==='field'){const 
    const n=Math.round(e.r/13);for(let i=0;i<n;i++){const a=i*2.399+G.t*(e.el==='vortex'?1.7:.25),d=sp*Math.sqrt((i+.5)/n)*.93;sty(i%2?two:e.el,e.x+C(a)*d,e.y+S(a)*d,13+(i%3)*5,a+1.57,o*(.5+.4*S(G.t*3+i*1.7)),i)}}
   if(e.k==='trail'){const k=e.t/e.T;sty(e.el,e.x,e.y,17+15*(1-k),G.t*2,k*.9,e.x)}}flushDots()}
 function over(p){
- for(const q of G.ps){const E=EL[q.el],a=Math.atan2(q.vy,q.vx);R.rib([q.x-q.vx*.09,q.y-q.vy*.09,q.x-q.vx*.045,q.y-q.vy*.045,q.x,q.y],.5,7,E.c,0,.85);sty(q.el,q.x,q.y,14,a,1,q.s);R.dot(q.x,q.y,20,E.c,.45)}
+ for(const q of G.ps){const E=EL[q.el],a=Math.atan2(q.vy,q.vx);R.rib([q.x-q.vx*.09,q.y-q.vy*.09,q.x-q.vx*.045,q.y-q.vy*.045,q.x,q.y],.5,7,E.c,0,.85);const z=q.z||1;sty(q.el,q.x,q.y,14*z,a,1,q.s);R.dot(q.x,q.y,20*z,E.c,.45)}
  for(const e of G.sks){if(e.k==='beam'&&e.x!==undefined&&p){const m=mouth(p);drawBeam(e.el,m.x,m.y,p.a,e.L*Math.min(1,(e.T-e.t)*7),Math.min(1,e.t*6))}
   if(e.k==='swarm'&&p)for(let j=0;j<e.n;j++){const a=G.t*2.4+j*TAU/e.n,x=p.x+C(a)*105,y=p.y+S(a)*80,o=Math.min(1,e.t*2,(e.T-e.t)*4);R.dot(x,y,34,EL[e.el].c,.5*o);sty(e.el,x,y,18,a+1.57,o,j)}}
  if(p&&!p.dead){if(p.shd){const s=p.shd,o=Math.min(1,s.t*2),r=dim(p)[0]+30;R.dot(p.x,p.y,r*1.25,EL[s.el].c,.3*o);ring(p.x,p.y,r,4.5,EL[s.el].c,.8*o,.02);ring(p.x,p.y,r-9,1.6,EL[s.el].c2,.6*o);for(let i=0;i<9;i++){const a=i*TAU/9+G.t*1.5;sty(s.el,p.x+C(a)*r,p.y+S(a)*r,14,a+1.57,o,i)}}
