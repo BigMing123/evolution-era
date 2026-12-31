@@ -245,8 +245,11 @@ $('statb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagati
 
 /* ---------- 声音：全部实时合成，每次命中叠四层（低频冲击 + 甲壳脆裂 + 湿润撕咬 + 水下混响） ---------- */
 let ac,mg,lp,rv,nz,beat=0;
+// 静音：只关最后的总音量，记在这台设备上
+let out=null,muted=!!store.get('mute');function muteUI(){const b=$('muteb');b.classList.toggle('off',muted);b.setAttribute('aria-pressed',muted);b.setAttribute('aria-label',lang==='zh'?'静音':'Mute')}
+function mute(){muted=!muted;store.set('mute',muted);if(out)out.gain.setTargetAtTime(muted?0:1,ac.currentTime,.015);muteUI()}
 function audio(){if(ac){ac.resume();return}try{ac=new(window.AudioContext||webkitAudioContext)();const cp=ac.createDynamicsCompressor();cp.threshold.value=-16;cp.ratio.value=5;cp.attack.value=.002;cp.release.value=.14;
-  mg=ac.createGain();mg.gain.value=1;lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=16000;mg.connect(lp).connect(cp).connect(ac.destination);
+  mg=ac.createGain();mg.gain.value=1;lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=16000;out=ac.createGain();out.gain.value=muted?0:1;mg.connect(lp).connect(cp).connect(out).connect(ac.destination);
   const n=ac.sampleRate;nz=ac.createBuffer(1,n,n);const d=nz.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
   const ir=ac.createBuffer(2,n*1.5|0,n);for(let c=0;c<2;c++){const b=ir.getChannelData(c);let y=0;for(let i=0;i<b.length;i++){const k=i/b.length;y+=(Math.random()*2-1-y)*(.5-.42*k);b[i]=y*(1-k)**3}}
   rv=ac.createConvolver();rv.buffer=ir;const rg=ac.createGain();rg.gain.value=.55;rv.connect(rg).connect(mg);
@@ -340,18 +343,18 @@ function enter(n,org){dropSnap();winT=0;const o=clean(org,n),keep=warp.on===1&&p
 function finish(){if(state!=='play')return;dropSnap();winT=0;state='end';endAt=performance.now();$('hud').hidden=true;$('end').hidden=false;p.cp=p.lv;$('score').textContent='Lv '+p.lv;$('last').textContent=p.dead?'':T.win;
  if(p.dead){const e=eraStart(G.map);const k=clean(save.era,e);save={map:e,org:k,era:k}}else save=null;persist()}
 function begin(fresh){audio();$('start').hidden=$('end').hidden=true;$('hud').hidden=false;if(fresh===true){save=null;dropSnap()}warp.on=2;warp.t=0;warp.z=.8;warp.f=1;let ok=false;if(save&&snap0){try{comeBack(snap0);ok=true}catch(e){console.warn(e)}}if(!ok)enter(save?save.map:1,save?save.org:{});banner(G.map);stick.id=null;stick.x=stick.y=0;state='play'}
-function menu(){T=L10N[lang];document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=T.title;$('title').textContent=T.title;$('statb').setAttribute('aria-label',T.stat);$('go').textContent=save?T.cont+' · '+T.maps[save.map-1]+(snap0?' Lv '+snap0.me.lv:''):T.go;$('saved').textContent=snap0?T.saved:'';$('pauseb').setAttribute('aria-label',T.pause);$('fresh').textContent=T.fresh;$('fresh').hidden=!save;for(const b of $('lang').children)b.setAttribute('aria-pressed',b.dataset.l===lang)}
+function menu(){T=L10N[lang];document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=T.title;$('title').textContent=T.title;$('statb').setAttribute('aria-label',T.stat);$('go').textContent=save?T.cont+' · '+T.maps[save.map-1]+(snap0?' Lv '+snap0.me.lv:''):T.go;$('saved').textContent=snap0?T.saved:'';$('pauseb').setAttribute('aria-label',T.pause);muteUI();$('fresh').textContent=T.fresh;$('fresh').hidden=!save;for(const b of $('lang').children)b.setAttribute('aria-pressed',b.dataset.l===lang)}
 $('lang').onclick=e=>{const l=e.target.dataset?.l;if(l){lang=l;store.set('lang',l);menu()}};
 $('end').onclick=()=>{if(performance.now()-endAt>700)begin()};
 // 切出去自动暂停，回来后第一次触碰或移动鼠标继续
 addEventListener('pagehide',keepNow);
-$('pauseb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();wake()});$('pauseb').onclick=pause;
+$('pauseb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();wake()});$('pauseb').onclick=pause;$('muteb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();wake()});$('muteb').onclick=mute;
 const wake=()=>{if(state==='pause'){state='play';ac?.resume()}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){keepNow();if(state==='play')state='pause';ac?.suspend()}});
 
 /* ---------- 操作：左半屏拖动游动，右半屏点一下冲刺；电脑用鼠标引导或 WASD，点击或空格冲刺 ---------- */
 const DR=46;let imx=0,imy=0;const doDash=()=>useSkill();
-addEventListener('keydown',e=>{if(e.repeat)return;wake();keys[e.code]=1;if(state!=='play')return;if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();pause();return}if(e.code==='Tab'||e.code==='KeyC'){e.preventDefault();stat(!statOn())}if(e.code==='Space'){e.preventDefault();useSkill()}if(/^(Digit|Numpad)[123]$/.test(e.code))choose(+e.code.slice(-1)-1)});
+addEventListener('keydown',e=>{if(e.repeat)return;wake();keys[e.code]=1;if(e.code==='KeyM'){mute();return}if(state!=='play')return;if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();pause();return}if(e.code==='Tab'||e.code==='KeyC'){e.preventDefault();stat(!statOn())}if(e.code==='Space'){e.preventDefault();useSkill()}if(/^(Digit|Numpad)[123]$/.test(e.code))choose(+e.code.slice(-1)-1)});
 addEventListener('keyup',e=>{keys[e.code]=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 addEventListener('contextmenu',e=>e.preventDefault());
 $('gl').addEventListener('pointerdown',e=>{wake();if(state!=='play')return;const[x,y]=at2(e);if(e.pointerType==='mouse'){mouse.x=x;mouse.y=y;doDash()}
