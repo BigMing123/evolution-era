@@ -39,7 +39,7 @@ const MAPS=[
 // 技能和特殊能力按同一条路线往后接着走，长度和同等级玩家一样
 const longer=(l,n)=>{l=l.slice();while(l.length<Math.min(36,Math.max(3,(n-1)*3+3))){const c=pick(treeOptions(l));if(!c)break;l.push(c.o===undefined?{p:c.p}:{p:c.p,o:c.o})}return l};
 const fitPath=(l,n)=>{l=l.slice(0,n<6?FIX-1:36);while(n>=6&&l.length<FIX){const c=pick(treeOptions(l));l.push(c.o===undefined?{p:c.p}:{p:c.p,o:c.o})}return l},geneAt=(l,n)=>({...pathGene(l),...(n>=6?{sol:clamp((n-5)/4,.25,1)}:{})});
-let KIND={};const AIW=.8,HPU=.12,HPK=.33,ATKK=.14,TOUGH=n=>[0,.92,.86,.88,.88,.91,.9][n]||1+Math.max(0,n-6)*.055; // 每过一张图，敌人的血量、攻击各涨多少
+let KIND={};const AIW=.9,HPU=.12,HPK=.33,ATKK=.14,TOUGH=n=>[0,.92,.86,.88,.88,.91,.9][n]||1+Math.max(0,n-6)*.055; // 每过一张图，敌人的血量、攻击各涨多少
 function setMap(n){G.map=n;G.base=(n-1)*10;const M=MAPS[n-1],prev=MAPS[Math.max(0,n-2)];KIND={};for(const k in ROLE){const L=M[k]||[prev.carn[0],prev.carn[1]];const R=ROLE[k];KIND[k]={...R,spr:L[0],tint:L[1]||undefined,shoot:L[2]==='shoot',school:k==='swarm'||L[2]==='school',diet:DIET[L[0]],
   hp:R.hp*(1+HPK*(n-1))*TOUGH(n)*AIW};const K=KIND[k];if(GROWN[k]){const path=growPath(Math.min(36,Math.round((1.5+(n-1)*2.7)*GROWN[k]+(k==='lord'?4:k==='apex'?2:0))));K.spr='$'+k;K.path=fitPath(path,n);K.gene=geneAt(K.path,n);K.rt=longer(K.path,n);K.tint=undefined;K.diet=K.gene.parts.map(w=>w.id);
    const f=tally(path);K.fx={};for(const q of EFX)if(f[q])K.fx[q]=Math.min(1.5,f[q])}else{K.diet=K.diet.map(o=>OD[o]);K.rt=longer([],n)}}KIND.lord.sk=M.sk}
