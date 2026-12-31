@@ -39,9 +39,9 @@ const MAPS=[
 // 技能和特殊能力按同一条路线往后接着走，长度和同等级玩家一样
 const longer=(l,n)=>{l=l.slice();while(l.length<Math.min(36,Math.max(3,(n-1)*3+3))){const c=pick(treeOptions(l));if(!c)break;l.push(c.o===undefined?{p:c.p}:{p:c.p,o:c.o})}return l};
 const fitPath=(l,n)=>{l=l.slice(0,n<6?FIX-1:36);while(n>=6&&l.length<FIX){const c=pick(treeOptions(l));l.push(c.o===undefined?{p:c.p}:{p:c.p,o:c.o})}return l},geneAt=(l,n)=>({...pathGene(l),...(n>=6?{sol:clamp((n-5)/4,.25,1)}:{})});
-let KIND={};const HPU=.12,HPK=.33,ATKK=.14,TOUGH=n=>[0,.92,.86,.88,.88,.91,.9][n]||1+Math.max(0,n-6)*.055; // 每过一张图，敌人的血量、攻击各涨多少
+let KIND={};const AIW=.8,HPU=.12,HPK=.33,ATKK=.14,TOUGH=n=>[0,.92,.86,.88,.88,.91,.9][n]||1+Math.max(0,n-6)*.055; // 每过一张图，敌人的血量、攻击各涨多少
 function setMap(n){G.map=n;G.base=(n-1)*10;const M=MAPS[n-1],prev=MAPS[Math.max(0,n-2)];KIND={};for(const k in ROLE){const L=M[k]||[prev.carn[0],prev.carn[1]];const R=ROLE[k];KIND[k]={...R,spr:L[0],tint:L[1]||undefined,shoot:L[2]==='shoot',school:k==='swarm'||L[2]==='school',diet:DIET[L[0]],
-  hp:R.hp*(1+HPK*(n-1))*TOUGH(n)};const K=KIND[k];if(GROWN[k]){const path=growPath(Math.min(36,Math.round((1.5+(n-1)*2.7)*GROWN[k]+(k==='lord'?4:k==='apex'?2:0))));K.spr='$'+k;K.path=fitPath(path,n);K.gene=geneAt(K.path,n);K.rt=longer(K.path,n);K.tint=undefined;K.diet=K.gene.parts.map(w=>w.id);
+  hp:R.hp*(1+HPK*(n-1))*TOUGH(n)*AIW};const K=KIND[k];if(GROWN[k]){const path=growPath(Math.min(36,Math.round((1.5+(n-1)*2.7)*GROWN[k]+(k==='lord'?4:k==='apex'?2:0))));K.spr='$'+k;K.path=fitPath(path,n);K.gene=geneAt(K.path,n);K.rt=longer(K.path,n);K.tint=undefined;K.diet=K.gene.parts.map(w=>w.id);
    const f=tally(path);K.fx={};for(const q of EFX)if(f[q])K.fx[q]=Math.min(1.5,f[q])}else{K.diet=K.diet.map(o=>OD[o]);K.rt=longer([],n)}}KIND.lord.sk=M.sk}
 const G={sks:[],ps:[],zones:[],env:'calm',map:1,base:0,shots:[],us:[],food:[],fx:[],num:[],t:0,tide:TIDE,surge:0,nid:1,ev:[],p:null,lord:null,respawn:[],shake:0,hurt:0};
 const emit=(k,d)=>G.ev.push([k,d]);
@@ -70,7 +70,7 @@ const gapOf=(a,b)=>lvl(a)-lvl(b);
 function press(by,u){const d=gapOf(by,u),k=Math.max(0,Math.abs(d)-1);return d<0?1/(1+.11*k*k+(k>4?.25*(k-4):0)*k):Math.min(2.3,1+.045*k*k)}
 // 打断对手出招：高你 4 级以上的打不断
 function halt(v){if(v.player||!G.p||gapOf(v,G.p)<4)v.wind=0}
-const atk=u=>u.player?(20+(lvl(u)-1)*4/9)*(1+V(u,'atk'))*(u.rageT>0?1+V(u,'rage'):1):(u.kind==='lord'?21:u.kind==='apex'?20:11+clamp(u.cp-G.base,1,10)*.9)*(1+ATKK*(G.map-1))*TOUGH(G.map);
+const atk=u=>u.player?(20+(lvl(u)-1)*4/9)*(1+V(u,'atk'))*(u.rageT>0?1+V(u,'rage'):1):(u.kind==='lord'?21:u.kind==='apex'?20:11+clamp(u.cp-G.base,1,10)*.9)*(1+ATKK*(G.map-1))*TOUGH(G.map)*AIW;
 const heavy=u=>u.kind==='lord'||u.kind==='apex'||u.kind==='elite';
 const sprOf=u=>u.player?'$me':u.K.spr,partIn=(u,z)=>u.path?.find(c=>TREE[c.p].z===z);
 function dim(u){const d=dimOf(sprOf(u));return[d[0]*u.s,d[1]*u.s]}
