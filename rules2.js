@@ -12,15 +12,15 @@ const PNAME=id=>({毒腺:'液囊',电囊:'节囊'})[id]||id;
 const digits=path=>path.map((c,i)=>treeOptions(path.slice(0,i)).findIndex(o=>o.p===c.p&&o.o===c.o));
 // 2) 主动技能：10 级自动获得，由前三次选择决定，3×3×3=27 个，之后不能换。每过 10 级自动升 1 级
 const SKILLS={
- '000':['钻地旋刺','roll',1.6,5,'缩成球滚出去，路上全扎伤，滚动时打不到你'],'001':['万刺齐发','volley',2,4.5,'向四面八方同时射出长刺'],'002':['抱球绞杀','nova',1.8,6,'把周围的敌人拉过来，一起绞住'],
+ '000':['钻地旋刺','roll',1.44,5,'缩成球滚出去，路上全扎伤，滚动时打不到你'],'001':['万刺齐发','volley',2,4.5,'向四面八方同时射出长刺'],'002':['抱球绞杀','nova',1.8,6,'把周围的敌人拉过来，一起绞住'],
  '010':['穿刺冲锋','rush',1.4,3.5,'笔直冲刺，一枪穿过所有敌人'],'011':['标枪投射','volley',2.6,5,'射出一根大标枪，打得很远'],'012':['连环三刺','rush',2.1,5,'连续突刺三下，每下都能换方向'],
- '020':['背刺飞射','volley',2.2,4.5,'背上的刺飞出去，自动追敌人'],'021':['锯齿回旋','nova',2,5,'原地转一圈，锯开身边的敌人'],'022':['布刺阵','field',2.4,8,'留下一片刺，踩到就受伤'],
- '100':['蜷缩反击','shield',.8,9,'缩成球 2.5 秒不受伤，谁咬你弹伤谁'],'101':['犁地冲撞','rush',1.5,4.5,'推着前面的敌人一起冲'],'102':['蜕壳脱身','blink',.8,8,'留下空壳骗敌人，自己闪开并回血'],
+ '020':['背刺飞射','volley',2.75,4.5,'背上的刺飞出去，自动追敌人'],'021':['锯齿回旋','nova',2.5,5,'原地转一圈，锯开身边的敌人'],'022':['布刺阵','field',3.2,7,'留下一片刺，踩到就受伤'],
+ '100':['蜷缩反击','shield',1.1,7.5,'缩成球 2.5 秒不受伤，谁咬你弹伤谁'],'101':['犁地冲撞','rush',1.2,5.2,'推着前面的敌人一起冲'],'102':['蜕壳脱身','blink',.8,8,'留下空壳骗敌人，自己闪开并回血'],
  '110':['硬壳护盾','shield',.9,10,'撑起护盾挡伤害，破掉时炸开'],'111':['尾剑横扫','nova',2.3,5,'尾剑扫一大圈，打飞敌人'],'112':['盾击','rush',1.2,4.5,'顶着壳短冲，撞晕敌人'],
  '120':['缠绕','beam',2.8,7,'缠住一个敌人慢慢勒，它动不了'],'121':['百足踏浪','rush',2,7,'狂奔 3 秒，踩过谁伤谁'],'122':['深吸','beam',1.8,6,'向前猛吸，把敌人吸来并回血'],
- '200':['双尾抽击','nova',1.9,4.5,'两条尾巴同时抽打左右两边'],'201':['搅起漩涡','field',1.9,8,'造一个漩涡，把敌人卷进去'],'202':['扇形水浪','beam',1.6,5,'向前扇出一道浪，推开敌人'],
- '210':['巨尾拍击','nova',2.2,5.5,'大尾巴一拍，震晕周围'],'211':['弹射撞击','rush',1.7,4.5,'把自己弹出去，落点炸开'],'212':['分出小体','swarm',2.9,10,'分出几只小的帮你打'],
- '220':['绕圈突袭','rush',1.6,5,'飞快绕一圈，圈里的都受伤'],'221':['闪身背刺','blink',1.5,4.5,'瞬间闪到敌人背后刺一下'],'222':['高压水流','beam',2.2,6,'喷出一道长长的水流']};
+ '200':['双尾抽击','nova',2.2,4.5,'两条尾巴同时抽打左右两边'],'201':['搅起漩涡','field',1.9,8,'造一个漩涡，把敌人卷进去'],'202':['扇形水浪','beam',2.1,5,'向前扇出一道浪，推开敌人'],
+ '210':['巨尾拍击','nova',2.2,5.5,'大尾巴一拍，震晕周围'],'211':['弹射撞击','rush',1.7,4.5,'把自己弹出去，落点炸开'],'212':['分出小体','swarm',3.9,9,'分出几只小的帮你打'],
+ '220':['绕圈突袭','rush',1.35,5,'飞快绕一圈，圈里的都受伤'],'221':['闪身背刺','blink',2,4.5,'瞬间闪到敌人背后刺一下'],'222':['高压水流','beam',3,5.5,'喷出一道长长的水流']};
 const SKKIND={roll:'冲刺',rush:'冲刺',blink:'闪避',shield:'防御',nova:'范围',volley:'远程',beam:'远程',field:'布置',swarm:'召唤'};
 const skillKey=path=>path.length>=3?digits(path.slice(0,3)).join(''):null,skillOf=path=>SKILLS[skillKey(path)],skillPow=(S,l)=>S[2]*GL(l),skillCd=(S,l)=>S[3]*CDF(l);
 // 3) 特殊能力：30、60、90 级自动各得一个，不用选。12 个部位 × 5 个 = 60 个；每个部位前 4 个加在主动技能上（80%），第 5 个是身体被动（20%）
@@ -41,10 +41,20 @@ const SPECIAL={
 function specialAt(path,k){const d=digits(path.slice(0,9*k+9)).slice(9*k),w=path.slice(9*k,9*k+9),c={};w.forEach((x,i)=>c[x.p]=(c[x.p]||0)+1+i*.01);const id=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];let i=d.reduce((a,b,j)=>a+b*[1,2,4][j%3],k)%5;return{p:id,i}}
 function specials(path){const r=[];for(let k=0;k<3&&path.length>=9*k+9;k++){const s=specialAt(path,k);while(r.some(x=>x.p===s.p&&x.i===s.i))s.i=(s.i+1)%5;const D=SPECIAL[s.p][s.i];r.push({...s,k:s.p+s.i,n:D[0],d:D[1],body:s.i===4})}return r}
 // 4) 面板属性 → 技能。伤害 = 攻击 × 技能倍数 × 技能等级成长 × 副属性加成 × 重击。每个技能只有一个副属性
-const SUB={'000':'spd','001':'crit','002':'hp','010':'spd','011':'crit','012':'spd','020':'crit','021':'hp','022':'hst','100':'def','101':'hp','102':'reg','110':'hp','111':'hp','112':'def','120':'hp','121':'spd','122':'reg','200':'spd','201':'hst','202':'hp','210':'hp','211':'spd','212':'hst','220':'spd','221':'crit','222':'hst'};
+const SUB={'000':'crit','001':'crit','002':'hp','010':'crit','011':'crit','012':'crit','020':'crit','021':'hp','022':'hst'};for(let i=0;i<27;i++){const k=(i/9|0)+''+((i/3|0)%3)+i%3;if(k[0]==='1')SUB[k]='def';if(k[0]==='2')SUB[k]='spd'}
 // x：副属性的加成每多 1%，技能伤害多百分之几。换算后，任何副属性的一份都约等于技能伤害 +7%
 const SUBX={spd:1.6,hp:.8,def:1.8,reg:10,crit:1,hst:.8},SUBN={spd:'速度',hp:'血量',def:'防御',reg:'恢复',crit:'重击',hst:'技能恢复'};
 const subMul=(p,k)=>1+V(p,SUB[k])*SUBX[SUB[k]],skillHit=(p,k,l)=>atk(p)*skillPow(SKILLS[k],l)*subMul(p,k)*(1+V(p,'crit')),shieldAmt=(p,l)=>p.mhp*Math.min(.8,.24+.05*(l-1));
-// 5) 某个属性叠满后，再选到它就自动换成下一个没满的，不会白选
-const SPARE=['atk','hp','spd','hst','def','reg','crit','exe'],fxGive=(f,k)=>(f[k]||0)>PV[k].cap-1+.001?SPARE.find(x=>(f[x]||0)<=PV[x].cap-1)||k:k;
-tally=function(path){const f={},add=(k,n)=>f[k]=(f[k]||0)+n;for(const c of path){const P=TREE[c.p];if(c.o===undefined)add(P.b,1);else{add(P.b,.2);add(fxGive(f,P.o[c.o].fx),1)}}return f};
+// 5) 路线特长：第一步选的部位定下整条路线的特长。之后每次三选一，至少有一个加特长，而且加得多；其他属性加得少
+const SIG={尖刺:'atk',甲片:'def',鞭毛:'spd'},OTHW=.6,sigGain=(S,f)=>Math.max(.85,(PV[S].cap-(f[S]||0))*.085); // 特长每次加的份数：开头多，越往后越少，但始终比其他属性多
+// 特长能叠得更高，其他属性仍是原来的上限
+const NCAP={};for(const k in PV)NCAP[k]=PV[k].cap;Object.assign(PV.atk,{cap:20});Object.assign(PV.def,{cap:26});Object.assign(PV.spd,{cap:15});
+const sigOf=path=>path.length?SIG[path[0].p]:null,capOf=(k,S)=>k===S?PV[k].cap:NCAP[k];
+const SPARE=['atk','hp','spd','hst','def','reg','crit','exe'],fxGive=(f,k,S)=>(f[k]||0)>=capOf(k,S)-.35?SPARE.find(x=>(f[x]||0)<capOf(x,S)-.35)||k:k;
+const rawFx=c=>c.o===undefined?TREE[c.p].b:TREE[c.p].o[c.o].fx;
+// 某一步的三个选项各加什么。没有一个是特长时，由步数决定哪一个改成特长，所以同一条路线永远一样
+function stepFx(path){const L=treeOptions(path),S=sigOf(path),r=L.map(rawFx);if(S&&!r.includes(S)){let i=path.length*2%3;for(let k=0;k<3&&(!L[i]||L[i].o===undefined);k++)i=(i+1)%3;if(L[i])r[i]=S}return[L,r]}
+// 选了 c 以后加哪个属性、加多少份；f 是当前份数
+function gainOf(path,c,f){const S=sigOf(path.length?path:[c]),[L,r]=stepFx(path),i=L.findIndex(x=>x.p===c.p&&x.o===c.o),k=fxGive(f,i<0?rawFx(c):r[i],S);return{k,n:!path.length?2:k===S?Math.min(sigGain(S,f),PV[k].cap-(f[k]||0)):OTHW,main:k===S}}
+const _tc=new Map();
+tally=function(path){const key=path.map(c=>c.p+(c.o??'')).join();const hit=_tc.get(key);if(hit)return{...hit};let f={},from=0;const pk=path.slice(0,-1).map(c=>c.p+(c.o??'')).join(),pre=path.length>1&&_tc.get(pk);if(pre){f={...pre};from=path.length-1}for(let i=from;i<path.length;i++){const g=gainOf(path.slice(0,i),path[i],f);f[g.k]=(f[g.k]||0)+g.n}if(_tc.size>4000)_tc.clear();_tc.set(key,{...f});return f};

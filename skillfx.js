@@ -29,7 +29,7 @@ function makeArt(){art={
  star:cvs(200,200,(g,w)=>{g.translate(w/2,w/2);for(let i=0;i<22;i++){g.rotate(T2/22);const l=w*(i%2?.26:.48),G=g.createLinearGradient(0,0,l,0);G.addColorStop(0,'rgba(255,255,244,.95)');G.addColorStop(1,'rgba(255,240,190,0)');g.fillStyle=G;g.beginPath();g.moveTo(0,-4);g.lineTo(l,0);g.lineTo(0,4);g.fill()}}),
  drop:cvs(56,56,(g,w)=>{const G=g.createRadialGradient(w*.42,w*.42,2,w/2,w/2,w*.46);G.addColorStop(0,'#fff');G.addColorStop(.4,'rgba(255,255,255,.6)');G.addColorStop(1,'rgba(255,255,255,.12)');g.fillStyle=G;g.beginPath();g.arc(w/2,w/2,w*.44,0,T2);g.fill();g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=1.6;g.stroke()})}}
 // ---- 效果列表 ----
-const add=(l,draw,o={})=>{const f={t:0,l,draw,...o};L.push(f);if(L.length>320)L.shift();return f};
+const add=(l,draw,o={})=>{const f={t:0,l,draw,...o,pal:[col,hot,CK]};L.push(f);if(L.length>320)L.shift();return f};
 const after=(d,f)=>add(d,()=>{},{end:f});
 const wave=(x,y,p=.5,r=.3)=>waves.push({x,y,t:0,p,r});
 function sparks(x,y,n,c,sp=170,a=null,sprd=T2,l=.5,sz=5){for(let i=0;i<n;i++){const h=a===null?rd(0,T2):a+rd(-.5,.5)*sprd,v=rd(.3,1)*sp,r=rd(.5,1.2)*sz,ll=l*rd(.6,1.3);add(ll,(k)=>{const d=v*ll*out(k),q=v*ll*out(Math.max(0,k-.12));rib([x+C(h)*q,y+S(h)*q,x+C(h)*(d+q)/2,y+S(h)*(d+q)/2,x+C(h)*d,y+S(h)*d],.4,r*.4,c,0,1-k);dot(x+C(h)*d,y+S(h)*d,r*(1.3-k),c,1-k)})}}
@@ -139,13 +139,16 @@ function frame(dt,W,H,top,bot,label,side=0){const WA=W-side;t+=dt;ROT=H>W?1:0;co
  const g=label.getContext('2d'),dp=label.width/W;g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,W,H);g.textAlign='center';nums=nums.filter(n=>(n.t+=dt)<.95);const v2=[];for(const n of nums){const k=n.t/.95,x=(px(n.x,n.y)-cam[0])*z+W/2;let y=(py(n.x,n.y)-cam[1])*z+H/2-24-34*out(k);while(v2.some(q=>Math.abs(q[0]-x)<44&&Math.abs(q[1]-y)<19))y-=19;v2.push([x,y]);const st=typeof n.v==='string',sz=(n.big?21:16)*(n.t<.12?1.35-n.t*3:1);g.globalAlpha=Math.min(1,(1-k)*2.6);g.font='700 '+sz+'px -apple-system,"PingFang SC",sans-serif';g.lineWidth=4;g.strokeStyle='rgba(2,18,22,.85)';const s=st?n.v:n.v>=10?Math.round(n.v)+'':n.v.toFixed(1),X0=cl(x,40,W-40);g.strokeText(s,X0,y);g.fillStyle=n.c?`rgb(${n.c.map(v=>Math.min(255,90+v*165)|0)})`:'#fff6d8';g.fillText(s,X0,y)}g.globalAlpha=1}
 const hit0=hit;hit=function(e,f,a,o){if(e&&!e.dead&&!(o&&o.plain))lastHits.push([e.x,e.y]);return hit0(e,f,a,o)};
 // ===== 实战画面接口：skill27.js 通过 V27 调用；坐标就是海里的坐标 =====
-const Cc={r:RED,g:GRN,b:[.5,.75,1],f:[1,.5,.15]};let LB=null;
+// 每个施放者有自己的颜色和身体
+let CK='$me';const mePic=(key,x,y,a,s,ph,o)=>{const b=LV.body?.(key);if(b)Morph.draw(R,key,b,x,y,a,s,ph,o);else if(SPR[key])R.spr(SPR['$R'+key]?'$R'+key:key,x,y,a,s,s,{a:o.a,tint:o.tint,ph})};
+const Cc={r:RED,g:GRN,b:[.5,.75,1],f:[1,.5,.15]};
 const LV={
- begin(p,k,sp){ROT=0;LB=()=>LV.body?.();col=[BONE,AMB,SEA][+k[0]];const x=sp[sp.length-1];hot=x?mixc(EL[TREE[x.slice(0,-1)].el].c,PALE,.18):col},
+ use(u){if(!u||!u.pal)return;[col,hot,CK]=u.pal},
+ begin(p,k,sp){ROT=0;CK=p.player?'$me':p.K.spr;col=[BONE,AMB,SEA][+k[0]];const x=sp[sp.length-1];hot=x?mixc(EL[TREE[x.slice(0,-1)].el].c,PALE,.18):col;p.pal=[col,hot,CK]},
  shock:(x,y,r)=>shock(x,y,r,hot,5+r*.045),puff:(x,y,s)=>puff(x,y,s),bubbles:(x,y,n,r)=>bubbles(x,y,n,r),
  impact(x,y,a,f){star(x,y,.26+Math.min(.22,f*.22),mixc(PALE,hot,.6));sparks(x,y,4+f*7|0,hot,190,a,1.9);bubbles(x,y,2,50)},
  motes:(f,to,n,c)=>motes(f,to,n,Cc[c]||hot,.55),
- ghost(p){if((LV.g=(LV.g||0)+1)%3)return;const q=[p.x,p.y,p.a,p.s,p.sx||1,p.sy||1,p.ph],c=mixc([.8,.8,.8],hot,.5);add(.28,k=>LB()&&Morph.draw(R,'$me',LB(),q[0],q[1],q[2],q[3],q[6],{a:.22*(1-k),tint:c,sx:q[4],sy:q[5]}),{under:1})},
+ ghost(p){if((LV.g=(LV.g||0)+1)%3)return;const key=CK,q=[p.x,p.y,p.a,p.s,p.sx||1,p.sy||1,p.ph],c=mixc([.8,.8,.8],hot,.5);add(.28,k=>mePic(key,q[0],q[1],q[2],q[3],q[6],{a:.22*(1-k),tint:c,sx:q[4],sy:q[5]}),{under:1})},
  wake(p,a,d){const x=p.x,y=p.y,w=18+22*p.s;add(.5,k=>{for(const s of[-1,1])rib([x-C(a)*d-S(a)*s*w,y-S(a)*d+C(a)*s*w,x-C(a)*d*.5-S(a)*s*(w+14*k),y-S(a)*d*.5+C(a)*s*(w+14*k),x-S(a)*s*w*.6,y+C(a)*s*w*.6],.5,5*(1-k),SEA,0,.6*(1-k))},{under:1})},
  dart(x,y,a,s,tr,sp){rib(tr.slice(),.4,7*s,hot,0,.55);spr(sp||'$xspike',x-C(a)*50*s,y-S(a)*50*s,a,s,s,{tint:mixc([1,1,1],hot,.3)});dot(x,y,14*s,hot,.5)},
  ball(x,y,r,h){spikesOn(x,y,r*.8,11,1,h,.36);for(let j=0;j<3;j++)rib(arcP(x,y,r+16+j*8,h+j*2.1,h+j*2.1-1.7),6-j,.5,hot,.8,0)},
@@ -161,9 +164,9 @@ const LV={
  curl(x,y,r,h,q){plates(x,y,r,7,q,h);plates(x,y,r*.7,6,q,-h,.8);ring(x,y,r+34,2.5,hot,.5*q)},
  parry(x,y,r,a){add(.3,k=>rib(arcP(x,y,r+14*k,a-.65,a+.65),12*(1-k),12*(1-k),PALE,1-k));sparks(x+C(a)*r,y+S(a)*r,7,hot,170,a,1.8)},
  plow(x,y,a,l,w){const f=(d,o)=>[x+C(a)*d-S(a)*o,y+S(a)*d+C(a)*o];for(const s of[-1,1])for(let i=0;i<4;i++){const b=w*.4+i*13+S(t*22+i)*4;rib([...f(l+22-i*8,0),...f(l*.8-i*12,s*b*1.2),...f(l*.05-i*18,s*b*1.9),...f(-l*.8-i*22,s*b*2.3)],10-i*2,1,i%2?AMB:hot,.8,0)}spr('$xplate',...f(l+4,0),a,.6,w/52,{});if(Math.random()<.4)puff(...f(-l*.4,rd(-50,50)),.45,[.72,.6,.42],.9)},
- husk(x,y,p,T){const q=[p.a,p.s,p.ph];add(T,k=>{const u=Math.min(1,(1-k)*6);if(LB())Morph.draw(R,'$me',LB(),x,y,q[0],q[1],q[2],{a:.62*u,tint:[1,.95,.78]});ring(x,y,66*q[1]+30+4*S(t*9),1.6,BONE,.35*u)},{under:1})},
- echo(x,y,p,T){const q=[p.a,p.s];add(T,k=>LB()&&Morph.draw(R,'$me',LB(),x,y,q[0],q[1],t*4,{a:.4*Math.min(1,(1-k)*4),tint:[.6,.85,1]}),{under:1})},
- mini(x,y,a,s,ph,al){rib([x-C(a)*50,y-S(a)*50,x,y],.5,11,hot,0,.4*al);if(LB())Morph.draw(R,'$me',LB(),x,y,a,s,ph,{a:al,tint:mixc([.85,.85,.85],hot,.35)});dot(x,y,28,hot,.16*al)},
+ husk(x,y,p,T){const key=CK,q=[p.a,p.s,p.ph];add(T,k=>{const u=Math.min(1,(1-k)*6);mePic(key,x,y,q[0],q[1],q[2],{a:.62*u,tint:[1,.95,.78]});ring(x,y,66*q[1]+30+4*S(t*9),1.6,BONE,.35*u)},{under:1})},
+ echo(x,y,p,T){const key=CK,q=[p.a,p.s];add(T,k=>mePic(key,x,y,q[0],q[1],t*4,{a:.4*Math.min(1,(1-k)*4),tint:[.6,.85,1]}),{under:1})},
+ mini(x,y,a,s,ph,al){rib([x-C(a)*50,y-S(a)*50,x,y],.5,11,hot,0,.4*al);mePic(CK,x,y,a,s,ph,{a:al,tint:mixc([.85,.85,.85],hot,.35)});dot(x,y,28,hot,.16*al)},
  shards(x,y){for(let i=0;i<12;i++){const a=rd(0,T2),v=rd(80,230);add(.6,k=>spr('$xplate',x+C(a)*v*out(k),y+S(a)*v*out(k),a+k*4,.32,.38,{a:.9*(1-k),tint:mixc([1,1,1],hot,.25)}))}},
  dome(x,y,r,h,q,cr){dot(x,y,r*1.1,hot,.1*q);plates(x,y,r,11,q,h);plates(x,y,r*.78,9,q,-h,.4);ring(x,y,r+22,3,PALE,.5*q);for(let i=0;i<cr*14;i++){const a=i*2.1;bolt(x+C(a)*r*.8,y+S(a)*r*.8,x+C(a+.2)*(r+22),y+S(a+.2)*(r+22),1.5,hot,.7)}},
  tail(x,y,a,r){rib(arcP(x,y,r-60,a+1.8,a,30),2,50,hot,0,.5);rib(arcP(x,y,r,a+1.6,a,30),.5,10,PALE,0,1);spr('$xspike',x+C(a)*r*.6,y+S(a)*r*.6,a,r/195,2.2,{tint:mixc([1,1,1],hot,.25)})},
@@ -217,6 +220,6 @@ const LV={
    if(k==='光器4')dot(x,y,r*2,[1,.92,.6],(G.map>6?.05:.16)+.03*S(t*2))}
   if(p.wd>0&&S0.has('透明膜4'))spr('$xbub',x,y,t*.2,r/38,r/40,{a:.8,tint:SEA});if(p.hd7>0){const q=Math.min(1,p.hd7*3);plates(x,y,r,11,q,t*.4,.95)}
   if(p.b9>0||p.bk>0||p.b7>0||p.b8){const c=p.bk>0?RED:SEA,h=p.a;for(let i=0;i<6;i++){const o=(i-2.5)*r*.24,q=(t*3+i*.27)%1,f=d=>[x+C(h)*d-S(h)*o,y+S(h)*d+C(h)*o];rib([...f(10-q*190),...f(-50-q*190)],.5,3.2,c,0,.7)}}},
- frame(dt,under,c,vh){ROT=0;if(under){t+=dt;for(const q of L)q.t+=dt}for(let i=L.length-1;i>=0;i--){const q=L[i];if(!q||!!q.under!==under)continue;const k=Math.min(1,q.t/q.l);q.draw(k,0);if(k>=1){const j=L.indexOf(q);if(j>=0)L.splice(j,1);q.end&&q.end()}}if(!under){for(const f of XD)f();flash=Math.max(0,flash-dt*2);flush();if(flash>0)R.dot(c[0],c[1],vh*1.3,PALE,flash*.5)}else flush()},
+ frame(dt,under,c,vh){LV.live=1;ROT=0;if(under){t+=dt;for(const q of L)q.t+=dt}for(let i=L.length-1;i>=0;i--){const q=L[i];if(!q||!!q.under!==under)continue;const k=Math.min(1,q.t/q.l);if(LV.live&&q.pal)[col,hot,CK]=q.pal;q.draw(k,0);if(k>=1){const j=L.indexOf(q);if(j>=0)L.splice(j,1);q.end&&q.end()}}if(!under){for(const[f,o]of XD){LV.use(o);f()}if(G.p)LV.use(G.p);flash=Math.max(0,flash-dt*2);flush();if(flash>0)R.dot(c[0],c[1],vh*1.3,PALE,flash*.5)}else flush()},
  clear(){L.length=0;flash=0},art(){if(!art)makeArt();let ok=true;for(const k in art)ok=R.put('$x'+k,art[k])&&ok;return ok}};
 return{live:LV,open,load,frame,K,SPX,get E(){return E},get M(){return M}}})();

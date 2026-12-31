@@ -1,6 +1,8 @@
 // 主动技能规则：施放、命中、元素反应
 for(const e of ELS)for(const a of ACN){const A=AC[a];ORG[e+'_'+a]={slot:A.s,m:Math.max(EL[e].m,A.m),act:1,el:e,ac:a,v:l=>A.sh?'+'+Math.round(A.p(l)*100)+'%':'×'+A.p(l).toFixed(1)}}
-const foes=(x,y,r)=>G.us.filter(v=>!v.player&&!v.dead&&Math.abs(v.x-x)<r+190&&segd(v,x,y)<r);
+// CST：现在是谁在放技能（空 = 玩家）。敌人 = 除了自己和同类以外的所有单位
+let CST=null;const hostile=(u,v)=>u&&!u.player?v!==u&&(v.player||v.kind!==u.kind):!v.player;
+const foes=(x,y,r)=>G.us.filter(v=>!v.dead&&hostile(CST,v)&&Math.abs(v.x-x)<r+190&&segd(v,x,y)<r);
 // 一次施放的总伤害（护盾按 0.96 口算反击）
 const unit=(p,ac,l)=>atk(p)*(ac==='shield'?.96*GL(l):AC[ac].p(l));
 // 技能命中：伤害 → 元素效果 → 若身上有别的技能留下的印记则触发反应
@@ -39,7 +41,7 @@ function react(p,v,a,b){if(G.t-rxT>.5){rxT=G.t;rxN=0}if(++rxN>4)return;const R=r
  if(R.k==='quake')near(270,(u,q)=>{const k=u.kind==='lord'?160:640;u.vx+=(u.x-x)/q*k;u.vy+=(u.y-y)/q*k;h(u,.8);st(u,.7)});
  if(R.k==='field')G.sks.push({k:'field',el:a,el2:b,sid:'rx',x,y,r:150,t:3,T:3,tk:.1,d:d*.28})}
 function pshot(p,x,y,a,sp,el,sid,d,life=1.3,home=1,z=1){if(G.ps.length<140)G.ps.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,el,sid,d,t:0,l:life,home,hit:new Set(),p,z,s:rnd(TAU)})}
-const nearFoe=(x,y,r,not)=>{let b=null,bd=r;for(const v of G.us)if(!v.player&&!v.dead&&!(not&&not.has(v))){const d=Math.hypot(v.x-x,v.y-y);if(d<bd){bd=d;b=v}}return b};
+const nearFoe=(x,y,r,not)=>{let b=null,bd=r;for(const v of G.us)if(!v.dead&&hostile(CST,v)&&!(not&&not.has(v))){const d=Math.hypot(v.x-x,v.y-y);if(d<bd){bd=d;b=v}}return b};
 function burstAt(p,x,y,r,el,sid,d){const n=foes(x,y,r);n.forEach(v=>skHit(p,v,el,sid,d));emit('burst',{x,y,r,el});return n.length}
 // 施放一个按钮上的技能；ax,ay 为移动方向
 function cast3(p,slot,ax=0,ay=0){const o=p.org[slot];if(p.dead||!o)return false;const D=ORG[o.id],{el,ac}=D,l=o.lv,L=Math.min(l,12)-1,A=AC[ac],sid=slot,u=unit(p,ac,l),dir=Math.hypot(ax,ay)>.1?Math.atan2(ay,ax):p.a;

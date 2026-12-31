@@ -55,7 +55,7 @@ function load(){for(let n=0;n<14;n++){R.clearDyn();let ok=SkillFX.live.art();for
 function growAll(){realPics();for(const k in LIVE)if(k!=='$me')delete LIVE[k];for(const k in KIND){const K=KIND[k];if(K.gene)fit(K.spr,Morph.build(K.gene,k==='lord'?.95:.68))}for(const u of G.us)if(!u.player)u.s=sizeOf(u)}
 let grow=null;function growMe(hot){fit('$me',Morph.build(pathGene(p.path),1.05));stats(p);load();if(hot)grow={id:hot,t:0}}
 function grown(u,b,x,y,s,al,sqx){const a=u.a,spd=Math.min(1,Math.hypot(u.vx,u.vy)/300),fl=u.flash*.26,key=sprOf(u);let tint=u.player?[.84,.84,.84]:[.76,.76,.76];if(u.player){const f=Math.min(1,u.hp/u.mhp*1.8);tint=[.98-.14*f,.5+.34*f,.46+.38*f]}
- if(u.player){al*=u.al??1;if(u.hide>0)al*=.35}if(u.ice>0)tint=[.6,.85,1];const hid=u.player?V(u,'hid'):0;if(hid)al*=1-Math.min(.42,hid*.75)*(1-Math.max(fl,u.open>0?1:0));
+ al*=u.al??1;if(u.hide>0)al*=u.player?.35:.5;if(u.ice>0)tint=[.6,.85,1];const hid=u.player?V(u,'hid'):0;if(hid)al*=1-Math.min(.42,hid*.75)*(1-Math.max(fl,u.open>0?1:0));
  const pre=u.wind>0&&!u.player?1-u.wind/u.windT:u.aim>0?.7+.3*Math.sin(G.t*40):0,cz=u.cast?1-u.cast.t/u.cast.T:0,br=1+.02*Math.sin(u.ph*.8)+cz*.16*(1+.3*Math.sin(G.t*30)),bite=u.wind>0?-.5*(1-u.wind/(u.windT||1)):u.grab?.7:u.biteT>0?.9:0;
  if(u.player&&F(u,'fog'))for(let i=0;i<6;i++){const h=G.t*.7+i*TAU/6,q=(120+90*u.s)*.62;R.dot(x+Math.cos(h)*q,y+Math.sin(h)*q,q*.75,[.35,.6,.12],.13)}
  Morph.draw(R,key,b,x,y,a,s*br,u.ph,{a:al,tint,flash:fl,spd:u.dash>0?1:spd*.8,sx:(1-.13*pre)*sqx*(u.sx||1),sy:(1+.12*pre)/sqx*(u.sy||1),bite,grow:u.player&&grow?[grow.id,1-Math.pow(1-grow.t,3)*Math.cos(grow.t*7)]:null});
@@ -69,7 +69,7 @@ function creature(u){let s=u.s,al=1,x=u.x,y=u.y;const a=u.a;if(u.dead){const k=1
  if(u.sq>0&&!u.dead){const j=u.sq*u.sq*9*Math.sin(u.sq*26);x+=Math.cos(u.sqa)*j-Math.sin(u.sqa)*j*.4;y+=Math.sin(u.sqa)*j+Math.cos(u.sqa)*j*.4}
  const sqk=u.sq>0?u.sq*u.sq*.24*Math.cos((1-u.sq)*11):0,sqx=1-sqk*(Math.abs(Math.cos((u.sqa||0)-u.a))*2-1),c=Math.cos(a),n=Math.sin(a),at=(d,e=0)=>[x+(c*d-n*e)*s,y+(n*d+c*e)*s];
  if(LIVE[sprOf(u)]){grown(u,LIVE[sprOf(u)],x,y,s,al,sqx);return}
- const sp=sprOf(u),sn=RSOL[sp]?'$R'+sp:sp,side=SIDE[sp],spd=Math.min(1,Math.hypot(u.vx,u.vy)/300);
+ al*=u.al??1;if(u.hide>0)al*=.5;const sp=sprOf(u),sn=RSOL[sp]?'$R'+sp:sp,side=SIDE[sp],spd=Math.min(1,Math.hypot(u.vx,u.vy)/300);
  const fl=u.flash*.26,tint=u.K.tint,op={ph:u.ph,flash:fl||(RSOL[sp]?-.001:0),a:al,tint};
  if(u.player){const f=Math.min(1,u.hp/u.mhp*1.8);op.tint=[1.15-.15*f,.6+.4*f,.56+.44*f]}
  const pre=u.wind>0&&!u.player?1-u.wind/u.windT:u.aim>0?.7+.3*Math.sin(G.t*40):0;
@@ -77,7 +77,7 @@ function creature(u){let s=u.s,al=1,x=u.x,y=u.y;const a=u.a;if(u.dead){const k=1
  if(side){u.fl+=((c<-.15?-1:c>.15?1:Math.sign(u.fl)||1)-u.fl)*.14}
  const cz=u.cast?1-u.cast.t/u.cast.T:0,br=1+.022*Math.sin(u.ph*.8)+cz*.16*(1+.3*Math.sin(G.t*30));op.amp=FLEX[sp]??.075+.04*spd;
  const off=OFF[sp]||0,e=at(off),rot=sp==='star'?a+Math.sin(u.ph*.3)*.25:sp==='helio'?a+G.t*.2+u.id:a;
- R.spr(sn,e[0],e[1],rot,s*br*(1)*(1-.13*pre)*sqx,s*(cz?br:1/br)*(1+.12*pre)/sqx*(side?(Math.abs(u.fl)<.25?.25*Math.sign(u.fl||1):u.fl):1),op);
+ R.spr(sn,e[0],e[1],rot,s*br*(u.sx||1)*(1-.13*pre)*sqx,s*(cz?br:1/br)*(1+.12*pre)/sqx*(side?(Math.abs(u.fl)<.25?.25*Math.sign(u.fl||1):u.fl):1),op);
  if(cz)R.dot(x,y,(70+90*cz)*s,u.cast.k==='nova'?[1,.45,.35]:[1,.7,.35],.25+.4*cz);if(u.poi&&!u.dead)for(let i=0;i<4;i++)R.dot(x+Math.sin(G.t*5+i*2)*50*s,y+Math.cos(G.t*4+i*1.7)*26*s,9,[.75,1,.35],.7);
  if(u.rec>.15||(u.wind>0&&u.windT>.3)){const e=at(sp==='purple'?0:-6);R.dot(e[0],e[1],60*s,[1,.72,.25],.55+.3*Math.sin(G.t*22))} // 核心暴露
  if(u.dash>0&&!u.dead)for(let i=1;i<4;i++)R.dot(x-Math.cos(u.da)*i*44*s,y-Math.sin(u.da)*i*44*s,70*s,[.35,.8,.9],.13)}
@@ -168,7 +168,7 @@ function draw(){const pz=(1-(calm?0:J.punch*.07))*warp.z,w=vw/zoom*pz,h=vh/zoom*
  // 咬合：两道弧光在命中点合拢
  for(const k of J.cuts){const t=k.t/.2,o=(1-Math.min(1,t*2.6))*58*k.s,al=(1-t)*(1-t);for(const f of[-1,1]){const pt=[];for(let i=0;i<=10;i++){const u=i/5-1,ax=u*78*k.s,ay=f*(o+(1-u*u)*24*k.s);pt.push(k.x+Math.cos(k.a)*ax-Math.sin(k.a)*ay,k.y+Math.sin(k.a)*ax+Math.cos(k.a)*ay)}const m=pt.slice(0,12),n=pt.slice(10);R.rib(m,.6,9*k.s*(1-t)+1,k.c,al*.2,al);R.rib(n,9*k.s*(1-t)+1,.6,k.c,al,al*.2)}}
  if(p&&p.fz>1&&!p.dead)for(let i=0;i<p.fz+2;i++){const h=G.t*4+i*TAU/(p.fz+2);R.dot(p.x+Math.cos(h)*dim(p)[0]*.95,p.y+Math.sin(h)*dim(p)[0]*.6,12*p.s+5,[1,.7,.3],.16*p.fz)}
- FX.over(p);if(p&&!p.dead)SkillFX.live.aura(p,sp27(p));SkillFX.live.frame(0,false,c,h);
+ FX.over(p);if(p)for(const u of G.us)if(!u.player&&u.cp>=30&&!u.dead&&dst(u,p)<800){V27.use(u);V27.aura(u,sp27(u))}V27.use(p);if(p&&!p.dead)V27.aura(p,sp27(p));SkillFX.live.frame(0,false,c,h);
  for(const s of J.sparks){const k=1-s.t/s.l,l=.035+.02*k;R.rib([s.x,s.y,s.x-s.vx*l*.5,s.y-s.vy*l*.5,s.x-s.vx*l,s.y-s.vy*l],s.w*k+1,.5,s.c,Math.min(1,k*1.5)*Math.min(1,.25+s.t*14),0)}
  if(p&&!p.dead&&p.wind<=0&&p.biteT>0){const m=mouth(p),k=p.biteT/.18,pt=[];for(let i=0;i<=12;i++){const a=p.a-.95+i*.158,r=reach(p)*(1.1-.3*k);pt.push(m.x+Math.cos(a)*r-Math.cos(p.a)*14,m.y+Math.sin(a)*r-Math.sin(p.a)*14)}R.rib(pt,1,1,[.8,1,1],k,k);R.rib(pt,4,4,[.6,.9,1],k*.6,k*.6)}
  for(const s of G.shots){const l=.06;R.rib([s.x,s.y,s.x-s.vx*l,s.y-s.vy*l,s.x-s.vx*l*2,s.y-s.vy*l*2],s.r*.8,1,s.c,.8,0);R.dot(s.x,s.y,s.r*2.6,[1,.55,.4],.9);R.dot(s.x,s.y,s.r*1.1,[1,1,.9],1)}
@@ -198,7 +198,7 @@ function icon(o,cv){const g=cv.getContext('2d'),S=cv.width=cv.height=208;g.fillS
 // 部位小图：现场长出来，镜头对准那个部位
 function partPic(path,id,cv,b){const S=cv.width=cv.height=176,g=cv.getContext('2d');g.fillStyle='#04161a';g.fillRect(0,0,S,S);g.drawImage(Morph.still(b||Morph.build(pathGene(path),.6),S,S,id),0,0)}
 // 底部三个框：平时是现有器官，可以进化时直接变成三个选项
-let fdt=0,slotSig='',opts=null;V27=SkillFX.live;V27.body=()=>LIVE.$me;
+let fdt=0,slotSig='',opts=null;V27=SkillFX.live;V27.body=k=>LIVE[k];
 // 右下角主动技能按钮：有几个技能就显示几个；下方 4 格斜条是冷却 / 充能
 const skEl={};{const b=document.createElement('button');b.className='sk dash';const c=document.createElement('span');for(let i=0;i<4;i++)c.append(document.createElement('i'));const m=document.createElement('u');b.append(c,m);
   b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();wake();if(!p||state!=='play')return;b.classList.add('dn');useSkill()});for(const t of['pointerup','pointercancel','pointerleave'])b.addEventListener(t,()=>b.classList.remove('dn'));b.addEventListener('click',e=>{if(e.detail===0)useSkill()});$('skills').append(b);Object.assign(skEl,{b,m,i:[...c.children],s:'',f:-1})}
@@ -211,8 +211,8 @@ function skills(){const e=skEl,k=sk27(p);e.b.hidden=!k;if(!k){e.s='';return}cons
  const tier=Math.min(2,(lv-1)/4|0),n=(lv-1)%4+1,c=TIER[tier]||'#2fe0c2';e.b.style.setProperty('--on',c);e.i.forEach((x,i)=>x.className=i<n?'on':'');
  e.b.setAttribute('aria-label',skT(k,lang==='zh')[0]+' Lv'+lv);e.b.classList.toggle('cd',!ready);if(ready&&was[2]==='false'){e.b.classList.remove('rdy');void e.b.offsetWidth;e.b.classList.add('rdy')}}
 // 正在交手的敌人：屏幕上方中间显示名字和血条。优先显示你最近打到的，其次是最近打到你的、正在追你的；4 秒没交手就收起
-let foeU=null,foeSig='';function foeBar(){let b=null,bs=-1;for(const u of G.us){if(u.player||u.dead&&u!==foeU)continue;let s=-1;if(u.h7t&&G.t-u.h7t<4)s=10+u.h7t/1e4+(u===foeU?.0002:0);else if(u.b7t&&G.t-u.b7t<4)s=5+u.b7t/1e4;else if(u.tgt===p&&dst(u,p)<360)s=1-dst(u,p)/1e3;if(s<0)continue;if(u===G.lord&&dst(u,p)<700)s+=20;if(s>bs){bs=s;b=u}}
- if(!b&&foeU&&foeU.dead&&foeU.dt<.5)b=foeU;foeU=b;const e=$('foe');if(!b||warp.on===1||$('mapname').className){if(foeSig){foeSig='';e.className=''}return}const zh=lang==='zh',s=b.id+lang+b.cp;if(s!==foeSig){foeSig=s;$('foen').textContent=(b.kind==='lord'?(zh?'霸主 ':'Apex '):'')+NM.foe(b,zh?0:1);$('foel').textContent='Lv '+b.cp;$('foel').style.color=b.cp-p.cp>=6?'#ff7a72':b.cp-p.cp>=4?'#ffb04d':'';e.className=b.kind==='lord'?'on lord':'on'}$('foeh').style.transform=`scaleX(${Math.max(0,Math.min(1,b.hp/b.mhp)).toFixed(3)})`}
+let foeC=null,foeK='',foeU=null,foeSig='';function foeBar(){let b=null,bs=-1;for(const u of G.us){if(u.player||u.dead&&u!==foeU)continue;let s=-1;if(u.h7t&&G.t-u.h7t<4)s=10+u.h7t/1e4+(u===foeU?.0002:0);else if(u.b7t&&G.t-u.b7t<4)s=5+u.b7t/1e4;else if(u.tgt===p&&dst(u,p)<360)s=1-dst(u,p)/1e3;if(s<0)continue;if(u===G.lord&&dst(u,p)<700)s+=20;if(s>bs){bs=s;b=u}}
+ if(!b&&foeU&&foeU.dead&&foeU.dt<.5)b=foeU;foeU=b;const e=$('foe');if(!b||warp.on===1||$('mapname').className){if(foeSig){foeSig='';e.className=''}return}const zh=lang==='zh',s=b.id+lang+b.cp;if(s!==foeSig){foeSig=s;$('foen').textContent=(b.kind==='lord'?(zh?'霸主 ':'Apex '):'')+NM.foe(b,zh?0:1);$('foel').textContent='Lv '+b.cp;$('foel').style.color=b.cp-p.cp>=6?'#ff7a72':b.cp-p.cp>=4?'#ffb04d':'';e.className=b.kind==='lord'?'on lord':'on'}{const sk=(b.run7||b.cast&&b.cast.k==='s27')&&sk27(b),q=sk?skT(sk,zh)[0]:'';if(b!==foeC||q!==foeK){foeC=b;foeK=q;$('foek').textContent=q}}$('foeh').style.transform=`scaleX(${Math.max(0,Math.min(1,b.hp/b.mhp)).toFixed(3)})`}
 // 得到新技能、新特殊能力：上方短暂显示名字和说明，不挡操作
 let gotN=-1,gotQ=[],gotT=0,fixN=-1;function gained(){const fx=p.path.length>=FIX?1:0;if(gotN<0||fixN<0)fixN=fx;if(fx>fixN){gotQ.push([T.gf,LN(linOf(p.path)),T.gfd]);feel('evo')}fixN=fx;const k=sk27(p),sp=[...sp27(p)],n=(k?1:0)+sp.length;if(gotN<0||n<gotN)gotN=n;if(n>gotN){for(let i=gotN;i<n;i++)gotQ.push(i===0?[T.gs,...skT(k,lang==='zh'),T.gsd]:[T.ga,...spT(sp[i-1],lang==='zh')]);gotN=n}
  if(gotQ.length&&performance.now()>gotT&&!warp.on){const q=gotQ.shift(),b=$('got');b.textContent='';for(const[t,x]of[['i',q[0]],['b',q[1]],['span',q[2]],...(q[3]?[['small',q[3]]]:[])]){const e=document.createElement(t);e.textContent=x;b.append(e)}b.className='on';gotT=performance.now()+4200;sfx('combo');wave(p.x,p.y,.8,.8);setTimeout(()=>b.className='',3900)}}
@@ -222,8 +222,8 @@ const pn=id=>lang==='zh'?PNAME(id):TREE[id].en,later=[];
 function slots(){if(p.picks>0&&!opts&&!p.dead&&!warp.on){opts=options(p);if(statOn())stat()}const own=geneOf(p.path).parts.sort((a,b)=>b.o.length-a.o.length),sig=lang+(opts?'?'+JSON.stringify(opts):p.path.length+'_'+p.seed);if(sig===slotSig)return;slotSig=sig;later.length=0;const box=$('slots');box.textContent='';box.className=opts?'pick':'';
  if(!opts){for(const w of p.path.length>=FIX?own.slice(0,1):own){const d=document.createElement('div'),c=document.createElement('canvas');d.className='slot';d.setAttribute('role','img');d.setAttribute('aria-label',pn(w.id));d.append(c);box.append(d);later.push(()=>partPic(p.path,w.id,c,LIVE.$me))}return}
  opts.forEach((o,i)=>{const col=document.createElement('div'),d=document.createElement('button'),c=document.createElement('canvas'),t=document.createElement('p'),b=document.createElement('b'),de=document.createElement('small'),tag=(k,x)=>{const e=document.createElement('em');e.className=k;e.textContent=x;t.append(e)};col.className='col';d.className='slot opt';d.append(c);let name;
-  {const P=TREE[o.p],q=o.o===undefined?null:P.o[o.o],k=q?fxGive({...p.fx,[P.b]:(p.fx[P.b]||0)+.2},q.fx):P.b,D=PV[k],a=F(p,k),n=tally([...p.path,o])[k];name=q?optN(p.path,o,lang==='zh'?0:1):pn(o.p);if(o.alt||!q)tag(q?'sw':'up',q?pn(o.p):T.newp);
-   b.textContent=D[lang][0]+' '+(a?D.t(a)+' → ':'')+D.t(n)+(D.sec?T.sec:'');de.textContent=D[lang][1];const hq=q?o.o/3|0:-1,hs=p.path.length+1>=FIX?(hq===3?'尾':hq===2||hq===4?'身':undefined):o.p;later.push(()=>partPic([...p.path,o],hs,c))}
+  {const P=TREE[o.p],q=o.o===undefined?null:P.o[o.o],GN=gainOf(p.path,o,p.fx),k=GN.k,D=PV[k],a=F(p,k),n=tally([...p.path,o])[k];name=q?optN(p.path,o,lang==='zh'?0:1):pn(o.p);if(o.alt||!q)tag(q?'sw':'up',q?pn(o.p):T.newp);
+   if(GN.main&&p.path.length){t.classList.add('main');b.append(Object.assign(document.createElement('i'),{textContent:'★ '}))}b.append(D[lang][0]+' '+(a?D.t(a)+' → ':'')+D.t(n)+(D.sec?T.sec:''));de.textContent=D[lang][1];const hq=q?o.o/3|0:-1,hs=p.path.length+1>=FIX?(hq===3?'尾':hq===2||hq===4?'身':undefined):o.p;later.push(()=>partPic([...p.path,o],hs,c))}
   t.append(name,b,de);const ft=foreText(o);if(ft){const e=document.createElement('small');e.className='fc';e.textContent=ft;t.append(e)}d.setAttribute('aria-label',name);col.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();choose(i)});d.onclick=()=>choose(i);col.append(t,d);box.append(col)})}
 let pickAt=0;function choose(i){if(!opts||state!=='play'||p.dead||performance.now()-pickAt<250)return;pickAt=performance.now();const o=opts[i];opts=null;evolve(p,o);if(o.p)growMe(o.p);sfx('evo');feel('evo');}
 let tms='';function hud(){const s=Math.ceil(G.surgeT>0?G.surgeT:G.tide),m=String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');if(tms!==m)$('tm').textContent=tms=m;slots();if(later.length)later.shift()();skills();gained();foeBar()}
@@ -238,7 +238,7 @@ let statT=0;const statOn=()=>$('stats').classList.contains('on');function stat(s
  const sp=Object.keys(p.fx).filter(k=>!PV[k].st).sort((x,y)=>p.fx[y]-p.fx[x]),vv=k=>PV[k].t(p.fx[k])+(PV[k].sec?T.sec:'');mx=opts?Math.min(mx,0):Math.min(mx,mx<0?mx:0);if(sp.length&&!opts)add(ab,'h3','sub',T.norm);b.classList.toggle('short',!!opts);for(const k of sp.slice(0,Math.max(0,mx)))line(ab,PV[k][lang][0],vv(k),PV[k][lang][1]);
  if(sp.length>Math.max(0,mx)){const u=add(ab,'div','fxs');const rest=sp.slice(Math.max(0,mx)),lim=mx<-1?12+mx*3:99;for(const k of rest.slice(0,lim)){const d=add(u,'span','',PV[k][lang][0]+' ');add(d,'b','',vv(k))}if(rest.length>lim)add(u,'span','','+'+(rest.length-lim))}
  // 最近的对手会什么
- const e=!opts&&mx>-1&&near(p,620,()=>true);if(e){const K=e.K,q=K.gene?K.gene.parts.slice().sort((a,b)=>b.o.length-a.o.length).map(w=>pn(w.id)):[],z=[];if(e.hard)z.push(T.foe.hard);if(F(e,'grip')||GRIP[K.spr])z.push(T.foe.grip);for(const k of['slow','spd','reg'])if(F(e,k))z.push(T.foe[k]);if(K.shoot)z.push(T.foe.shoot);for(const k of K.sk||[])z.push(T.foe[k]);if(!z.length)z.push(T.foe.none);
+ const e=!opts&&mx>-1&&near(p,620,()=>true);if(e){const K=e.K,q=K.gene?K.gene.parts.slice().sort((a,b)=>b.o.length-a.o.length).map(w=>pn(w.id)):[],z=[];if(e.hard)z.push(T.foe.hard);if(F(e,'grip')||GRIP[K.spr])z.push(T.foe.grip);for(const k of['slow','spd','reg'])if(F(e,k))z.push(T.foe[k]);if(K.shoot)z.push(T.foe.shoot);for(const k of K.sk||[])z.push(T.foe[k]);{const k=sk27(e);if(k)z.unshift(skT(k,lang==='zh')[0],...[...sp27(e)].map(s=>spT(s,lang==='zh')[0]))}if(!z.length)z.push(T.foe.none);
   const n=add(b,'div','abs');add(n,'h3','',T.foe.t+' Lv'+e.cp+(q.length?'　'+q.join(' · '):''));add(n,'span','',z.join(lang==='zh'?'、':', '))}
  if(mx>-4&&b.scrollHeight>b.clientHeight+1)return stat(true,mx-1);b.classList.add('on');statT=setTimeout(()=>b.className='',5000)}
 $('statb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();wake();stat(!statOn())});$('statb').onclick=e=>{if(e.detail===0)stat(!statOn())};
@@ -322,7 +322,7 @@ function events(){const E=G.ev;G.ev=[];if(state==='menu')return;for(const[k,d]of
   if(k==='dead')setTimeout(finish,900);
   if(k==='win'){p.inv=99;p.cp=power(p);winT=1}
   if(k==='lord')alertLord();
-  FX.on(k,d);if(k==='boom'){J.punch=Math.max(J.punch,.35+.4*d.big);G.shake=Math.min(1,G.shake+.3+.35*d.big);wave(d.x,d.y,d.r/260*Math.min(1.2,.5+d.big*.5),1.1);buzz(20)}
+  FX.on(k,d);if(k==='boom'&&d.ai){const q=Math.hypot(d.x-p.x,d.y-p.y);if(q<900){J.punch=Math.max(J.punch,.15);G.shake=Math.min(1,G.shake+.16*(1-q/900));wave(d.x,d.y,d.r/300,.5)}}else if(k==='boom'){J.punch=Math.max(J.punch,.35+.4*d.big);G.shake=Math.min(1,G.shake+.3+.35*d.big);wave(d.x,d.y,d.r/260*Math.min(1.2,.5+d.big*.5),1.1);buzz(20)}
   if(k==='burst'){J.stop=Math.max(J.stop,.045);J.punch=Math.max(J.punch,.8);G.shake=Math.min(1,G.shake+.55);wave(d.x,d.y,d.r/290,1.1);sparks(d.x,d.y,0,16,950,EL[d.el].c,Math.PI);buzz(30)}
   if(k==='strike'){G.shake=Math.min(1,G.shake+.22);sparks(d.x,d.y,0,5,600,EL[d.el].c,Math.PI)}
   if(k==='react'){J.stop=Math.max(J.stop,.075);J.punch=1;G.shake=Math.min(1,G.shake+.6);wave(d.x,d.y,1,.9);sparks(d.x,d.y,0,12,1000,EL[d.a].c,Math.PI);sparks(d.x,d.y,0,12,1000,EL[d.b].c,Math.PI);J.names.push({x:d.x,y:d.y,n:d.R[lang],e:RXT[d.R.k][lang==='zh'?0:1],a:d.a,b:d.b,t:0});if(J.names.length>3)J.names.shift();buzz([20,20,35])}

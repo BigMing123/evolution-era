@@ -37,12 +37,12 @@ canvas{display:block}#gl,#ov{position:absolute;inset:0;width:100%;height:100%}#o
 .veil{position:absolute;inset:0;width:100%;height:100%;display:grid;place-items:center;border:0;color:inherit;font:inherit;cursor:pointer;background:radial-gradient(ellipse at center,rgba(1,12,15,.5),rgba(1,12,15,.2));touch-action:none}
 .veil span{font:600 calc(104*var(--u))/1.2 "Cormorant Garamond","Noto Serif SC","Songti SC",serif;letter-spacing:.14em;text-indent:.14em;text-shadow:0 0 calc(40*var(--u)) rgba(150,230,220,.55),0 2px 12px rgba(0,0,0,.7)}#end span{font:500 calc(150*var(--u))/1 "PingFang SC",system-ui,sans-serif;letter-spacing:0;text-indent:0;font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style></head><body>
+#foek{font-style:normal;font-weight:700;color:#ffcf7a;margin-left:8px}#foek:empty{display:none}.col .main b,.col .main b i{color:#f6dc8c;font-style:normal}</style></head><body>
 <div id="stage"><canvas id="gl"></canvas><canvas id="ov"></canvas>
 <div id="hud" hidden>
  <div id="clock"><svg viewBox="0 0 434 54" fill="none" stroke="#e9e2dc" stroke-width="1.3"><rect x="144" y="2" width="146" height="50" rx="25" fill="rgba(1,18,22,.78)"/><path d="M0 27h75m7 0h20m10 0h19m172 0h19m10 0h20m7 0h75" stroke-width="1.5"/><circle cx="78" cy="27" r="3"/><circle cx="107" cy="27" r="4.4" stroke-width="2"/><circle cx="137" cy="27" r="6"/><circle cx="297" cy="27" r="6"/><circle cx="327" cy="27" r="4.4" stroke-width="2"/><circle cx="356" cy="27" r="3"/><g fill="#0a2226"><circle cx="217" cy="2.400" r="2"/><circle cx="217" cy="51.600" r="2"/></g></svg><b id="tm">04:27</b></div>
  <div id="slots"></div>
- <div id="skills"></div><div id="foe" aria-hidden="true"><p><b id="foen"></b><span id="foel"></span></p><div><i id="foeh"></i></div></div><div id="got" role="status"></div>
+ <div id="skills"></div><div id="foe" aria-hidden="true"><p><b id="foen"></b><span id="foel"></span><em id="foek"></em></p><div><i id="foeh"></i></div></div><div id="got" role="status"></div>
  <button id="pauseb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6v12M15 6v12"/></svg></button><button id="statb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 19v-6M12 19V5M19 19v-9"/></svg></button><div id="stats" role="status"></div>
 </div>
 <div id="mapname" role="status"></div>
@@ -50,10 +50,10 @@ canvas{display:block}#gl,#ov{position:absolute;inset:0;width:100%;height:100%}#o
 <button class="veil" id="end" hidden><div><span id="score"></span><small id="last"></small></div></button></div>
 <script>
 // 强制更新：绕过缓存问一次最新版本号，不一样就换新版。只在没开打时换，不会打断游戏
-{const V='b7c4836197',ask=async()=>{try{const v=(await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json()).v;if(!v||v===V)return;
+{const V='5f5a5dd6b9',ask=async()=>{try{const v=(await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json()).v;if(!v||v===V)return;
  const s=window.__game?.state;if(s&&s!=='menu'&&s!=='end')return;
  const q=new URLSearchParams(location.search);if(q.get('v')===v&&sessionStorage.getItem('evo.try')===v)return;sessionStorage.setItem('evo.try',v);q.set('v',v);location.replace(location.pathname+'?'+q)}catch{}};
 ask();addEventListener('visibilitychange',()=>{if(!document.hidden)ask()});addEventListener('pageshow',e=>{if(e.persisted)ask()});setInterval(ask,60000)}
 </script>
-<script src="atlas.js?v=b7c4836197"></script><script src="skills.js?v=b7c4836197"></script><script src="render.js?v=b7c4836197"></script><script src="tree.js?v=b7c4836197"></script><script src="passives.js?v=b7c4836197"></script><script src="tex.js?v=b7c4836197"></script><script src="morph.js?v=b7c4836197"></script><script src="skilldata.js?v=b7c4836197"></script><script src="rules2.js?v=b7c4836197"></script><script src="sim.js?v=b7c4836197"></script><script src="skillsim.js?v=b7c4836197"></script><script src="skill27.js?v=b7c4836197"></script><script src="l10n27.js?v=b7c4836197"></script><script src="names27.js?v=b7c4836197"></script><script src="fx.js?v=b7c4836197"></script><script src="skillfx.js?v=b7c4836197"></script><script src="game.js?v=b7c4836197"></script>
+<script src="atlas.js?v=5f5a5dd6b9"></script><script src="skills.js?v=5f5a5dd6b9"></script><script src="render.js?v=5f5a5dd6b9"></script><script src="tree.js?v=5f5a5dd6b9"></script><script src="passives.js?v=5f5a5dd6b9"></script><script src="tex.js?v=5f5a5dd6b9"></script><script src="morph.js?v=5f5a5dd6b9"></script><script src="skilldata.js?v=5f5a5dd6b9"></script><script src="rules2.js?v=5f5a5dd6b9"></script><script src="sim.js?v=5f5a5dd6b9"></script><script src="skillsim.js?v=5f5a5dd6b9"></script><script src="skill27.js?v=5f5a5dd6b9"></script><script src="l10n27.js?v=5f5a5dd6b9"></script><script src="names27.js?v=5f5a5dd6b9"></script><script src="fx.js?v=5f5a5dd6b9"></script><script src="skillfx.js?v=5f5a5dd6b9"></script><script src="game.js?v=5f5a5dd6b9"></script>
 </body></html>
