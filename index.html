@@ -47,5 +47,12 @@ canvas{display:block}#gl,#ov{position:absolute;inset:0;width:100%;height:100%}#o
 <div id="mapname" role="status"></div>
 <div class="veil" id="start"><span id="title">Evolution Era</span><div class="row"><button id="go" disabled>Start</button><button id="fresh" hidden>New game</button></div><div class="row" id="lang"><button data-l="en" aria-pressed="true">English</button><button data-l="zh" aria-pressed="false" lang="zh-CN">中文</button></div></div>
 <button class="veil" id="end" hidden><div><span id="score"></span><small id="last"></small></div></button></div>
-<script src="atlas.js"></script><script src="skills.js"></script><script src="render.js"></script><script src="tree.js"></script><script src="passives.js"></script><script src="tex.js"></script><script src="morph.js"></script><script src="skilldata.js"></script><script src="sim.js"></script><script src="skillsim.js"></script><script src="fx.js"></script><script src="game.js"></script>
+<script>
+// 强制更新：绕过缓存问一次最新版本号，不一样就换新版。只在没开打时换，不会打断游戏
+{const V='e5ab7666be',ask=async()=>{try{const v=(await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json()).v;if(!v||v===V)return;
+ const s=window.__game?.state;if(s&&s!=='menu'&&s!=='end')return;
+ const q=new URLSearchParams(location.search);if(q.get('v')===v&&sessionStorage.getItem('evo.try')===v)return;sessionStorage.setItem('evo.try',v);q.set('v',v);location.replace(location.pathname+'?'+q)}catch{}};
+ask();addEventListener('visibilitychange',()=>{if(!document.hidden)ask()});addEventListener('pageshow',e=>{if(e.persisted)ask()});setInterval(ask,60000)}
+</script>
+<script src="atlas.js?v=e5ab7666be"></script><script src="skills.js?v=e5ab7666be"></script><script src="render.js?v=e5ab7666be"></script><script src="tree.js?v=e5ab7666be"></script><script src="passives.js?v=e5ab7666be"></script><script src="tex.js?v=e5ab7666be"></script><script src="morph.js?v=e5ab7666be"></script><script src="skilldata.js?v=e5ab7666be"></script><script src="sim.js?v=e5ab7666be"></script><script src="skillsim.js?v=e5ab7666be"></script><script src="fx.js?v=e5ab7666be"></script><script src="game.js?v=e5ab7666be"></script>
 </body></html>
