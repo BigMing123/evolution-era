@@ -363,8 +363,8 @@ let NETC=false,SOLO=false; // SOLO：单机，这台手机自己算
 const emit=(k,d,w)=>G.ev.push([k,d,w]);
 const plays=f=>{for(const q of G.pls)if(!q.dead&&q.live)f(q)},plNear=(x,y,f)=>{let b=null,bd=1e9;plays(q=>{if(f&&!f(q))return;const d=HY(q.x-x,q.y-y);if(d<bd){bd=d;b=q}});return b},plD=(x,y)=>{const q=plNear(x,y);return q?HY(q.x-x,q.y-y):1e9};
 // 延迟补偿：玩家出手时，按他当时在屏幕上看到的位置来判断打没打中
-let HT=new Float64Array(32);let HN=0;
-function withView(p,fn){if(!p.vt||G.t-p.vt<.03)return fn();let n=0;while(n<27&&HT[(HN-n)&31]>p.vt)n++;const k=(HN-n)&31,S=[];for(const v of G.us){if(v===p||v.dead||!v.hx)continue;const dx=v.x-p.x,dy=v.y-p.y;if(dx>1000||dx<-1000||dy>1000||dy<-1000)continue;const x=v.hx[k],y=v.hy[k];S.push(v,v.x-x,v.y-y);v.x=x;v.y=y}try{return fn()}finally{for(let i=0;i<S.length;i+=3){S[i].x+=S[i+1];S[i].y+=S[i+2]}}}
+let HT=new Float64Array(64);let HN=0;
+function withView(p,fn){if(!p.vt||G.t-p.vt<.03)return fn();let n=0;while(n<46&&HT[(HN-n)&63]>p.vt)n++;const k=(HN-n)&63,S=[];for(const v of G.us){if(v===p||v.dead||!v.hx)continue;const dx=v.x-p.x,dy=v.y-p.y;if(dx>1000||dx<-1000||dy>1000||dy<-1000)continue;const x=v.hx[k],y=v.hy[k];S.push(v,v.x-x,v.y-y);v.x=x;v.y=y}try{return fn()}finally{for(let i=0;i<S.length;i+=3){S[i].x+=S[i+1];S[i].y+=S[i+2]}}}
 
 let DIM={cell:[112,42],pink:[95,42],purple:[125,52],star:[72,62],gold:[140,66],lance:[146,42],carap:[134,60],amoeba:[78,70],helio:[62,60],rotifer:[122,50],copepod:[108,40],nauplius:[62,36],arrow:[176,20],jelly:[96,76],poly:[184,26],trilo:[122,72],lobster:[136,34],ammo:[104,84],fish:[128,40],squid:[150,38],euryp:[136,44],placo:[156,54]};
 const MDIM=[122,50];let GM={};for(const k in DIM)GM[k]=Math.sqrt(DIM[k][0]*DIM[k][1]);GM.arrow=74;GM.poly=84;GM.lobster=80;GM.euryp=86;GM.jelly=92;GM.helio=74;
@@ -481,7 +481,7 @@ const slowMv=p=>!p.org.act||ORG[p.org.act.id].ac==='rush',mvCd=p=>{const o=p.org
 function dash(u,ax,ay){if(u.ch<1||u.dash>0||u.stun>0)return false;if(u.by){u.by.grab=null;u.by.rec=.5;u.by=null}
  const l=HY(ax,ay);const a=l>.1?Math.atan2(ay,ax):u.a;u.ch--;u.dash=.24;u.da=a;u.hitset=new Set();u.wind=0;u.rec=0;if(u.player)emit('dash',a,u);return true}
 function strike(u){const m=mouth(u),R=reach(u);let best=null,bd=1e9;for(const v of G.us){if(v===u||v.dead)continue;if(Math.abs(v.x-u.x)>500||Math.abs(v.y-u.y)>500)continue;if(!u.player&&!v.player&&v.kind===u.kind)continue;
-   const d=segd(v,m.x,m.y),a=Math.abs(angd(u.a,Math.atan2(v.y-u.y,v.x-u.x)));if(d<R*(u.vt!==undefined?.92:.62)&&(a<(u.vt!==undefined?1.35:1)||d<4)&&d<bd){bd=d;best=v}}
+   const d=segd(v,m.x,m.y),a=Math.abs(angd(u.a,Math.atan2(v.y-u.y,v.x-u.x)));if(d<R*(u.vt!==undefined?.92:.62)&&(a<(u.vt!==undefined?1.35:1)||d<4)&&d<bd){bd=u.pre&&v.id===u.pre?-1e9:d;best=v}}
  if(u.player)emit('bite',!!best,u);
  if(!best){const big=!u.player&&u.tgt?.player&&gapOf(u,u.tgt)>=4;u.rec=u.player?.28:big?.3:heavy(u)?1:.6;u.cd=big?.3:.5;return}
  u.cd=u.player?(.72-u.windT)*(1-.07*(u.fz||0)):rnd(1.1,1.7);const lv=fv(u).F_grip?fv(u).V_grip:GRIP[u.K.spr]&&!u.player?1.15:0;const gulped=u.player&&!best.player&&best.kind!=='lord'&&best.cp<=u.cp-4&&best.dash<=0;if(gulped)best.hp=Math.min(best.hp,1);hurt(best,u,atk(u),{cr:u.player&&Math.random()<fv(u).V_crit});
@@ -560,7 +560,7 @@ function step(dt){SN++;const DT=dt;if(SN%16===0)for(const u of G.us)if(!u.player
   if(u.player&&u.live)passive(u,dt);if(u.dead)continue;
   if(!u.player){if((u.think-=dt)<=0)think(u);drive(u,dt)}
   if(G.t-u.last>3.5)u.hp=Math.min(u.mhp,u.hp+dt*(u.player?.8+u.mhp*fv(u).V_reg:2.2+u.mhp*fv(u).V_reg));
-  if(u.wind>0){u.wind-=dt;if(u.wind<=0){u.vx+=Math.cos(u.a)*170;u.vy+=Math.sin(u.a)*170;u.player?withView(u,()=>strike(u)):strike(u)}}
+  if(u.wind>0){u.wind-=dt;if(u.wind<=0&&!u.nos){u.vx+=Math.cos(u.a)*170;u.vy+=Math.sin(u.a)*170;u.player?withView(u,()=>strike(u)):strike(u)}}
   // 钳制
   if(u.grab){const g=u.grab,v=g.u;g.t-=dt;g.k-=dt;if(v.dead||g.t<=0){if(v.by===u)v.by=null;u.grab=null}else{
     if(g.k<=0){g.k=.32;hurt(v,u,atk(u)*.32,{flat:1,dot:1})}
@@ -825,7 +825,7 @@ const R1=v=>Math.round(v*10)/10,R2=v=>Math.round(v*100)/100;
 const BOTN=['阿杰','小鱼干','Mia','老王','Kevin','奶茶','Leo','可乐','阿May','Tom'];
 const DIM0={...DIM},GM0={...GM};let CUR=null;
 function useRoom(m){if(CUR===m)return;if(CUR){const c=CUR;c.KIND=KIND;c.HN=HN;c.SN=SN;c.rxT=rxT;c.rxN=rxN;c.XD=XD}CUR=m;if(m){G=m.G;KIND=m.KIND;DIM=m.DIM;GM=m.GM;JOBS=m.JOBS;HT=m.HT;HN=m.HN;SN=m.SN;rxT=m.rxT;rxN=m.rxN;XD=m.XD}CST=null}
-function createServer(send,onNext){const ME={G:newG(),KIND:{},DIM:{...DIM0},GM:{...GM0},JOBS:[],HT:new Float64Array(32),HN:0,SN:0,rxT:0,rxN:0,XD:[]},api=createRoom(send,onNext);for(const k of Object.keys(api)){const d=Object.getOwnPropertyDescriptor(api,k);if(typeof d.value!=='function')continue;const f=d.value;api[k]=(a,b,c,e)=>{const p=CUR;useRoom(ME);try{return f(a,b,c,e)}finally{if(p!==ME)useRoom(p)}}}
+function createServer(send,onNext){const ME={G:newG(),KIND:{},DIM:{...DIM0},GM:{...GM0},JOBS:[],HT:new Float64Array(64),HN:0,SN:0,rxT:0,rxN:0,XD:[]},api=createRoom(send,onNext);for(const k of Object.keys(api)){const d=Object.getOwnPropertyDescriptor(api,k);if(typeof d.value!=='function')continue;const f=d.value;api[k]=(a,b,c,e)=>{const p=CUR;useRoom(ME);try{return f(a,b,c,e)}finally{if(p!==ME)useRoom(p)}}}
  return Object.defineProperties(api,{G:{get:()=>ME.G},t:{get:()=>ME.G.t}})}
 function balance(pn){const A=G.us.filter(u=>!u.player&&!u.dead&&!u.tmp&&u.kind!=='lord'),R=G.respawn,n={};let base=0;for(const k in KIND)if(KIND[k].n&&k!=='lord'){base+=KIND[k].n;n[k]=0}const want=Math.max(Math.min(20,base),base-pn);for(const u of A)if(u.kind in n)n[u.kind]++;for(const q of R)if(q.k in n)n[q.k]++;
  const over=k=>n[k]-KIND[k].n*want/base;let d=A.length+R.length-want;const ks=Object.keys(n);
@@ -859,8 +859,14 @@ function createRoom(send,onNext){
   if(m.k==='i'){if(c.q.length<40)c.q.push(m);c.ping=c.ping*.9+Math.min(.6,m.r||0)*.1;if(c.u)c.u.ping=c.ping}
   if(m.k==='dim'){if(typeof m.n!=='string'||!Array.isArray(m.d)||m.n!=='$p'+slot&&(m.n[1]==='p'&&/\d$/.test(m.n)||DIM[m.n]))return;DIM[m.n]=m.d.slice(0,2).map(v=>clamp(+v||100,20,420));GM[m.n]=clamp(+m.g||80,10,420);for(const u of G.us)if(sprOf(u)===m.n){if(u.player)stats(u);else u.s=sizeOf(u)}}
   if(m.k==='next'&&c.u&&c.u.up&&onNext)onNext(slot)}
- function input(c,m){const p=c.u;c.ack=m.n;p.mx=clamp(+m.x||0,-1,1);p.my=clamp(+m.y||0,-1,1);const l=HY(p.mx,p.my);if(l>1){p.mx/=l;p.my/=l}p.want=+m.w||0;p.vt=clamp(+m.v||G.t,G.t-.8,G.t);
-  if(m.b&&!p.run7&&bite(p,.09))p.open=.8;if(m.s)withView(p,()=>cast27(p,m.s[0],m.s[1]));
+ // 核对一口：位置最多差 170，平均速度不能超过正常冷却（允许网络卡顿后补上几口）
+ function nip(c,p,h){const hx=+h[1],hy=+h[2],ha=+h[3];if(!(Math.abs(hx)<1e5&&Math.abs(hy)<1e5&&Math.abs(ha)<1e3))return;const gap=.68*(1-.07*(p.fz||0));if((c.nx||0)-G.t>gap*1.2)return;
+  const x=p.x,y=p.y,a=p.a,dx=hx-x,dy=hy-y,l=HY(dx,dy),k=l>170?170/l:1;p.wind=0;p.windT=.09;p.nos=0;p.x=x+dx*k;p.y=y+dy*k;p.a=ha;p.pre=+h[0]||0;
+  try{withView(p,()=>strike(p))}finally{p.x=x;p.y=y;p.a=a;p.pre=0}p.vx+=Math.cos(ha)*170;p.vy+=Math.sin(ha)*170;c.nx=Math.max(c.nx||0,G.t)+(p.rec>0?gap*.85:gap)}
+ function input(c,m){const p=c.u;c.ack=m.n;p.mx=clamp(+m.x||0,-1,1);p.my=clamp(+m.y||0,-1,1);const l=HY(p.mx,p.my);if(l>1){p.mx/=l;p.my/=l}p.want=+m.w||0;p.vt=clamp(+m.v||G.t,G.t-1.3,G.t);
+  if(m.b===2){if(!p.dead){p.open=.8;if(!(p.wind>0)){p.nos=1;p.wind=p.windT=.09}}}else if(m.b&&!p.run7&&bite(p,.09)){p.nos=0;p.open=.8}
+  if(Array.isArray(m.h)&&!p.dead&&!p.by&&!p.grab&&!(p.stun>.6))nip(c,p,m.h);
+  if(Array.isArray(m.s)){const d=p.acd.act||0,st=p.stun;if(d>0&&d<.5)p.acd.act=0;if(st<.5)p.stun=0;const ok=withView(p,()=>cast27(p,+m.s[0]||0,+m.s[1]||0));p.stun=Math.max(p.stun,st);if(d>0&&d<.5)p.acd.act=(p.acd.act||0)+d}
   if(m.c!==undefined&&p.picks>0){const o=options(p)[m.c];if(o)evolve(p,o)}}
  // ---- 模拟玩家：会躲、会打、会放技能、会互相打 ----
  function bot(c,dt){const p=c.u,b=c.b;p.vt=0;if(p.picks>0&&(b.pk=(b.pk??rnd(.8,2))-dt)<=0){b.pk=undefined;evolve(p,pick(options(p)))}
@@ -891,7 +897,7 @@ let BUF=Buffer.allocUnsafe(65536);const i16=v=>v<-32767?-32767:v>32767?32767:Mat
    p.nom=0;p.xm=0;const n=c.q.length;if(!n){if(!p.run7)p.nom=1}else{input(c,c.q.shift());if(n>2&&!p.run7){p.xm=1;input(c,c.q.shift())}}}
   for(let i=0;i<2;i++){step(dt);
    for(const[k,d,w]of G.ev){if(k==='bite'&&w&&w.slot===0){const c=conn(0);c.bt=(c.bt||0)+1;if(d)c.bh=(c.bh||0)+1}if(['cast','boom','cast3','bite','hit','dash','hunted'].includes(k))continue;if(w&&!w.player)continue;if(w&&conn(w.slot)?.bot)continue;if(k==='hurt'&&w)w.hurtT=G.t;if(k==='hurt'&&d.by)d.by.hitP=G.t;if(['sip','B'].includes(k))continue;const q=d&&d.K?d:d&&d.u,x=q?q.x:d&&d.x,y=q?q.y:d&&d.y;evs.push({k,d:packE(d),w,o:k==='C'||k==='boom'&&d.ai===false?d.u:null,x:['lord','surge','ebb'].includes(k)?undefined:x,y,t:Math.round(G.t*1000)/1000})}G.ev.length=0}
-  HN++;{const k=HN&31;HT[k]=G.t;for(const u of G.us){if(!u.hx){u.hx=new Float32Array(32).fill(u.x);u.hy=new Float32Array(32).fill(u.y)}u.hx[k]=u.x;u.hy[k]=u.y}}
+  HN++;{const k=HN&63;HT[k]=G.t;for(const u of G.us){if(!u.hx){u.hx=new Float32Array(64).fill(u.x);u.hy=new Float32Array(64).fill(u.y)}u.hx[k]=u.x;u.hy[k]=u.y}}
   for(let i=G.food.length-1;i>=0&&G.food[i].id===undefined;i--){G.food[i].id=++hid}const nd=G.fdel.splice(0);
   if(nd.length)for(const c of C.values()){if(c.bot||!c.kf)continue;for(const d of nd)if(c.kf.delete(d[0]))(c.fd||(c.fd=[])).push([d[0]])}
   if((sbT-=1/30)<=0){sbT=1;balance(C.size);const row=c=>[c.slot,c.name,c.u.lv,c.u.kills||0,c.u.dead?1:0,Math.round(c.u.x),Math.round(c.u.y)],A=[...C.values()],T5=A.slice().sort((a,b)=>b.u.lv-a.u.lv||(b.u.kills||0)-(a.u.kills||0)).slice(0,5),T5r=T5.map(row);for(const c of A){if(c.bot||c.away)continue;const L=T5r.slice(),q=new Set(T5);if(!q.has(c)){L.push(row(c));q.add(c)}const N4=[];for(const o of A){if(o===c||o.u.dead)continue;const d=(o.u.x-c.u.x)**2+(o.u.y-c.u.y)**2;if(N4.length<4||d<N4[3][0]){N4.push([d,o]);N4.sort((a,b)=>a[0]-b[0]);N4.length>4&&N4.pop()}}for(const[,o]of N4)if(!q.has(o))L.push(row(o));c.sb=L}}

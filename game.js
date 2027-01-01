@@ -397,24 +397,25 @@ const Link=(()=>{const MAX=3;let ws=null,ok=false,st='try',n=0,tm=0,pt=0,ping=0,
  const later=()=>{st='off';at=performance.now()+10000;clearTimeout(tm);tm=setTimeout(open,10000)};
  const url=()=>{const q=new URLSearchParams(location.search).get('server')||window.EVO_SERVER||'';return q==='same'?(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws':q};
  function fail(w){if(w!==ws)return;ws=null;const was=ok;ok=false;clearTimeout(tm);clearInterval(pt);if(was){n=0;st='try';if(ONL)lost();tm=setTimeout(open,600)}else if(++n>=MAX)later();else tm=setTimeout(open,700);netUI()}
- function open(){const u=url();if(!u||navigator.onLine===false){later();netUI();return}at=0;let w;try{w=ws=new WebSocket(u);w.binaryType='arraybuffer'}catch(e){n=MAX;ws=null;later();netUI();return}netUI();tm=setTimeout(()=>{try{w.close()}catch{}fail(w)},4000);
+ function open(){const u=url();if(!u){st='off';at=0;n=MAX;netUI();return}if(navigator.onLine===false){later();netUI();return}at=0;let w;try{w=ws=new WebSocket(u);w.binaryType='arraybuffer'}catch(e){n=MAX;ws=null;later();netUI();return}netUI();tm=setTimeout(()=>{try{w.close()}catch{}fail(w)},4000);
   w.onopen=()=>{if(w!==ws)return;clearTimeout(tm);lastGot=performance.now();pn=0;w.send(JSON.stringify({k:'auth',id:uid(),name:nick()}));beat();pt=setInterval(beat,1000)};
   w.onmessage=e=>{if(w!==ws)return;lastGot=performance.now();if(typeof e.data!=='string'){Net.got(unsnap(e.data));return}let m;try{m=JSON.parse(e.data)}catch{return}if(m.k==='pong'){const d=performance.now()-m.t;ping=pn++?ping+(d-ping)*.3:d;ppl=m.n||0;if(!ok){ok=true;n=0;st='on'}netUI()}else if(m.k==='me'){me=m.map?m:null;netUI()}else if(m.k==='out'){if(ONL)lost(1)}else Net.got(m)};
   w.onclose=w.onerror=()=>fail(w)}
  function beat(){if(!ws||ws.readyState!==1)return;if(performance.now()-lastGot>6000&&!document.hidden){const w=ws;try{w.close()}catch{}fail(w);return}ws.send(JSON.stringify({k:'ping',t:performance.now()}))}
  addEventListener('online',()=>{if(!ok&&!ws){clearTimeout(tm);n=0;st='try';open()}});document.addEventListener('visibilitychange',()=>{lastGot=performance.now();if(!document.hidden&&!ok&&!ws){clearTimeout(tm);open()}});
- setInterval(()=>{if(!ok&&st==='off'&&state==='menu'&&!document.hidden)netUI()},250);
- return{start:open,get left(){return at?Math.max(1,Math.ceil((at-performance.now())/1000)):0},send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))},get ok(){return ok},get st(){return st},get n(){return n},MAX,get me(){return me},get ping(){return ping},get people(){return ppl}}})();
+ setInterval(()=>{if(at&&!ok&&st==='off'&&state==='menu'&&!document.hidden)netUI()},250);
+ return{start:open,get left(){return at?Math.max(1,Math.ceil((at-performance.now())/1000)):0},send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))},get none(){return !url()},get ok(){return ok},get st(){return st},get n(){return n},MAX,get me(){return me},get warm(){return pn>3},get ping(){return ping},get people(){return ppl}}})();
 // 断线：提示一下，回到主界面（单机随时能玩）
 function lost(o){$('wait').textContent=o?T.mp.out:T.mp.lost;$('wait').className='on';setTimeout(()=>{if(ONL)toMenu()},1600)}
 // 新游戏：联网时要点两次，因为会清掉服务器上的进度
 let sure=0;function fresh(){if(!Link.ok){begin(true);return}if(sure>performance.now()){sure=0;Link.send({k:'new'});beginNet();return}sure=performance.now()+3000;netUI();setTimeout(netUI,3050)}
 const lagC=v=>v<150?'g':v<300?'y':'r';
-function netUI(){const M=T.mp,v=Math.round(Link.ping),e=$('net');e.className=Link.ok?lagC(v):Link.st==='off'?'':'try';$('nets').textContent=Link.ok?M.on+' · '+M.ping+v+M.ms+' · '+M.n(Link.people):Link.st==='off'?M.off+' · '+(Link.left?M.re(Link.left):M.reNow):M.tryN(Math.min(Link.MAX,Link.n+1),Link.MAX);
+// 连得上但太慢（超过 200 毫秒）：多给一个“离线模式”按钮；出现后就一直留着。刚打开页面时头几次延迟不准，不算
+let laggy=false;function netUI(){const M=T.mp,v=Math.round(Link.ping),e=$('net');e.className=Link.ok?lagC(v):Link.st==='off'?'':'try';$('nets').textContent=Link.ok?M.on+' · '+M.ping+v+M.ms+' · '+M.n(Link.people):Link.none?M.off:Link.st==='off'?M.off+' · '+(Link.left?M.re(Link.left):M.reNow):M.tryN(Math.min(Link.MAX,Link.n+1),Link.MAX);
  $('nick').textContent=nick();$('dice').setAttribute('aria-label',M.dice);const a=$('lag');a.className=ONL?lagC(v):'';a.textContent='';a.append(document.createElement('i'),ONL?M.ping+v+M.ms:M.solo);
  const cont=save?' · '+T.maps[save.map-1]+' Lv '+(snap0?snap0.me.lv:save.map*10-9):'';
  // 只有一个按钮：连上 = 开始（联机）；没连上 = 离线模式（单机）
- const tx=Link.ok?M.goOn+(Link.me?' · '+T.maps[Link.me.map-1]+' Lv '+Link.me.lv:''):M.goOff+cont;if($('go').textContent!==tx)$('go').textContent=tx;$('fresh').hidden=Link.ok?!Link.me:(save?false:true);{const t=sure>performance.now()&&Link.ok?M.sure:T.fresh;if($('fresh').textContent!==t)$('fresh').textContent=t}$('saved').textContent=!Link.ok&&snap0?T.saved:''}
+ const tx=Link.ok?M.goOn+(Link.me?' · '+T.maps[Link.me.map-1]+' Lv '+Link.me.lv:''):M.goOff+cont;if($('go').textContent!==tx)$('go').textContent=tx;$('fresh').hidden=Link.ok?!Link.me:(save?false:true);{const t=sure>performance.now()&&Link.ok?M.sure:T.fresh;if($('fresh').textContent!==t)$('fresh').textContent=t}if(Link.ok&&Link.warm&&Link.ping>200)laggy=true;const slow=laggy&&Link.ok;$('off').hidden=!slow;if(slow&&$('off').textContent!==M.goOff+cont)$('off').textContent=M.goOff+cont;$('saved').textContent=(!Link.ok||slow)&&snap0?T.saved:''}
 const Net=(()=>{
  let now=0,lu=0,ld=0,seq=0,srv=null,rt=0,last=null,lastAt=0,bytes=0,kb=0,kt=0,half=0,ex=0,ey=0,rtt=.35,want=null,asked=false,dimQ=[],bq=[],on=false,evq=[],cmd={};
  const up=[],dn=[],sent=new Map(),hist=[],ids=new Map();
@@ -461,7 +462,7 @@ const Net=(()=>{
  // 别人的技能在我这边重放时，不能推动我自己（推动由服务器算）
  function guardMe(f){if(!p)return f();const s=[p.x,p.y,p.vx,p.vy,p.stun,p.slow,p.a];try{f()}finally{[p.x,p.y,p.vx,p.vy,p.stun,p.slow,p.a]=s}}
  // ---- 每一步 ----
- function strikeMe(){const m=mouth(p),R=reach(p);let b=null,bd=1e9;for(const v of G.us){if(v===p||v.dead)continue;const d=segd(v,m.x,m.y),a=Math.abs(angd(p.a,Math.atan2(v.y-p.y,v.x-p.x)));if(d<R*.64&&(a<1||d<4)&&d<bd){bd=d;b=v}}G.ev.push(['bite',!!b]);Net.nb=(Net.nb||0)+1;if(b)Net.nh=(Net.nh||0)+1;p.cd=b?.63*(1-.07*(p.fz||0)):.5;if(!b){p.rec=.28;return}
+ function strikeMe(){const m=mouth(p),R=reach(p);let b=null,bd=1e9;for(const v of G.us){if(v===p||v.dead)continue;const d=segd(v,m.x,m.y),a=Math.abs(angd(p.a,Math.atan2(v.y-p.y,v.x-p.x)));if(d<R*.64&&(a<1||d<4)&&d<bd){bd=d;b=v}}cmd.h=[b?b.id:0,Math.round(p.x),Math.round(p.y),Math.round(p.a*100)/100];G.ev.push(['bite',!!b]);Net.nb=(Net.nb||0)+1;if(b)Net.nh=(Net.nh||0)+1;p.cd=b?.63*(1-.07*(p.fz||0)):.5;if(!b){p.rec=.28;return}
   b.h7t=G.t;b.flash=1;b.sq=1;b.sqa=p.a;const q=mouth(p);G.ev.push(['hit',{m:1,u:b,dot:false,whip:false,dash:false,x:(q.x+b.x)/2,y:(q.y+b.y)/2,a:p.a,kill:false}]);burst(b.x-Math.cos(p.a)*20,b.y-Math.sin(p.a)*20,5,colOf(sprOf(b)))}
  const run=(u,g,dt)=>{CST=u;V27.use(u);return g.next(dt)};
  function step(dt){G.t=rt;G.hurt=Math.max(0,G.hurt-dt*1.8);G.shake=Math.max(0,G.shake-dt*2.5);if(G.surgeT>0){G.surgeT-=dt;G.surge=Math.min(1,G.surge+dt*.4)}else{G.surge=Math.max(0,G.surge-dt*.3);G.tide=Math.max(0,G.tide-dt)}
@@ -489,7 +490,7 @@ const Net=(()=>{
  function wear(u,sg,b){const k='$p'+u.slot;fit(k,b);LIVE[k].sig=sg;let ok=Morph.upload(R,k,b);if(!ok){const on=new Set(G.pls.map(q=>'$p'+q.slot));for(const o in LIVE)if(/^\$p\d/.test(o)&&!on.has(o)){delete LIVE[o];R.drop(o)}ok=Morph.upload(R,k,b)}if(!ok){R.drop(k);delete LIVE[k];u.sk0='cell';return}u.sk0=k;stats(u);sendDim(k,k)}
  // 排行：谁在这张图里
  function board(L){const b=$('board');b.textContent='';Net.list=L;L=L.slice().sort((a,c)=>c[2]-a[2]||c[3]-a[3]);const k=L.findIndex(q=>q[0]===slot);if(k>4)L=[...L.slice(0,4),L[k]];else L=L.slice(0,5);for(const q of L){const d=document.createElement('p');d.className=(q[0]===slot?'me':'')+(q[4]?' dd':'');const n=document.createElement('span'),l=document.createElement('i');n.textContent=q[1];l.textContent=q[2];d.append(n,l);b.append(d)}}
- return{start,tick,stop(){if(on)post({k:'leave'});on=false;G.us.length=G.pls.length=G.food.length=JOBS.length=0;XD=[];G.lord=null;G.p=p=null;Net.list=[];$('board').textContent=''},get slot(){return slot},get jit(){return jit},next(){if(!asked){asked=true;post({k:'next'})}},bite(t){if(bite(p,.09)){p.open=.8;cmd.b=1}},skill(x,y){const a=Math.round(x*100)/100,b=Math.round(y*100)/100;if(cast27(p,a,b)){cmd.s=[a,b];p.castAt=now;p.sh0=now}},choose(i){cmd.c=i},gene:k=>{const u=G.pls.find(u=>'$p'+u.slot===k);return u?pathGene(u.path):null},got,list:[],get rtt(){return rtt},get err(){return Math.hypot(ex,ey)},get rt(){return rt},get kb(){return kb},get ids(){return ids}}})();
+ return{start,tick,stop(){if(on)post({k:'leave'});on=false;G.us.length=G.pls.length=G.food.length=JOBS.length=0;XD=[];G.lord=null;G.p=p=null;Net.list=[];$('board').textContent=''},get slot(){return slot},get jit(){return jit},next(){if(!asked){asked=true;post({k:'next'})}},bite(t){if(bite(p,.09)){p.open=.8;cmd.b=2}},skill(x,y){const a=Math.round(x*100)/100,b=Math.round(y*100)/100;if(cast27(p,a,b)){cmd.s=[a,b];p.castAt=now;p.sh0=now}},choose(i){cmd.c=i},gene:k=>{const u=G.pls.find(u=>'$p'+u.slot===k);return u?pathGene(u.path):null},got,list:[],get rtt(){return rtt},get err(){return Math.hypot(ex,ey)},get rt(){return rt},get kb(){return kb},get ids(){return ids}}})();
 NM.foe2=u=>u.player?NM.of(u.path,lang==='zh'?0:1):NM.foe(u,lang==='zh'?0:1);
 
 /* ---------- 主循环 ---------- */
@@ -501,7 +502,7 @@ let last=0,acc=0,slow=0;function frame(now){requestAnimationFrame(frame);let dt=
  draw();if(p&&state==='play'){hud();$('skills').style.visibility=warp.on===1?'hidden':'';$('hud').style.opacity=warp.on===1?Math.max(0,1-warp.t*3):1-warp.f}
  slow=slow*.97+(dt>.024?1:0)*.03;if(slow>.75&&q>.55&&G.t>3){q*=.82;slow=0;size()}}
 if(!R)$('title').textContent='WebGL2 required';
-else{SOLO=true;size();menu();Link.start();MorphBG.init(pathGene([]));reset(save?save.map:1);dress(G.map);for(let i=0;i<120;i++)step(1/60);G.ev=[];Promise.all([R.ready,Morph.ready]).then(()=>{growAll();load();$('go').onclick=()=>Link.ok?beginNet():begin();$('fresh').onclick=fresh;$('dice').onclick=dice;$('go').disabled=false;requestAnimationFrame(frame)},()=>{$('title').textContent='Load failed. Please refresh.'});
+else{SOLO=true;size();menu();Link.start();MorphBG.init(pathGene([]));reset(save?save.map:1);dress(G.map);for(let i=0;i<120;i++)step(1/60);G.ev=[];Promise.all([R.ready,Morph.ready]).then(()=>{growAll();load();$('go').onclick=()=>Link.ok?beginNet():begin();$('off').onclick=()=>begin();$('fresh').onclick=fresh;$('dice').onclick=dice;$('go').disabled=false;requestAnimationFrame(frame)},()=>{$('title').textContent='Load failed. Please refresh.'});
  R.cv.addEventListener('webglcontextlost',e=>{e.preventDefault();location.reload()})}
 window.__game={Net,Link,get ONL(){return ONL},J,stat,growMe,growAll,load,LIVE,repick(){opts=null;slotSig=''},dress,enter,warp,get lang(){return lang},finish,G,get p(){return p},get state(){return state},cam,evolve,stats,mouse,stick,choose,get opts(){return opts}};
 }
