@@ -99,7 +99,7 @@ function begin(c,v,t,surge){if(dirty){gl.bindTexture(gl.TEXTURE_2D,tex);gl.gener
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)}
 // 画一个精灵：中心、角度、x/y 缩放
 const E0=[0,0,0,0];
-function spr(n,x,y,rot,sx,sy,o={}){if(mode!==1||ns>=MAXS){flush();mode=1}const m=SPR[n],i=ns++*F,c=o.tint||[1,1,1],e=o.eel||E0;
+function spr(n,x,y,rot,sx,sy,o={}){if(mode!==1||ns>=MAXS){flush();mode=1}const m=SPR[n];if(!m)return;const i=ns++*F,c=o.tint||[1,1,1],e=o.eel||E0;
   sd.set([x,y,m[2]/2*sx,m[3]/2*sy,rot,o.amp||0,o.ph||0,o.flash||0,m[0]/ATLAS_W,m[1]/TEXH,m[2]/ATLAS_W,m[3]/TEXH,c[0],c[1],c[2],o.a??1,e[0],e[1],e[2],e[3]],i)}
 function dot(x,y,r,c,a){if(mode!==1||ns>=MAXS){flush();mode=1}sd.set([x,y,r,r,0,0,0,0,0,0,0,0,c[0],c[1],c[2],a,0,0,0,0],ns++*F)}
 function rib(p,w0,w1,c,a0,a1){const n=p.length>>1;if(mode!==2||nr+n*6>MAXR){flush();mode=2}

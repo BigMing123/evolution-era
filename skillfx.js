@@ -144,7 +144,7 @@ let CK='$me';const mePic=(key,x,y,a,s,ph,o)=>{const b=LV.body?.(key);if(b)Morph.
 const Cc={r:RED,g:GRN,b:[.5,.75,1],f:[1,.5,.15]};
 const LV={
  use(u){if(!u||!u.pal)return;[col,hot,CK]=u.pal},
- begin(p,k,sp){ROT=0;CK=p.player?'$me':p.K.spr;col=[BONE,AMB,SEA][+k[0]];const x=sp[sp.length-1];hot=x?mixc(EL[TREE[x.slice(0,-1)].el].c,PALE,.18):col;p.pal=[col,hot,CK]},
+ begin(p,k,sp){ROT=0;CK=sprOf(p);col=[BONE,AMB,SEA][+k[0]];const x=sp[sp.length-1];hot=x?mixc(EL[TREE[x.slice(0,-1)].el].c,PALE,.18):col;p.pal=[col,hot,CK]},
  shock:(x,y,r)=>shock(x,y,r,hot,5+r*.045),puff:(x,y,s)=>puff(x,y,s),bubbles:(x,y,n,r)=>bubbles(x,y,n,r),
  impact(x,y,a,f){star(x,y,.26+Math.min(.22,f*.22),mixc(PALE,hot,.6));sparks(x,y,4+f*7|0,hot,190,a,1.9);bubbles(x,y,2,50)},
  motes:(f,to,n,c)=>motes(f,to,n,Cc[c]||hot,.55),
