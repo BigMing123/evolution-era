@@ -15,12 +15,12 @@ const info=a=>JSON.stringify(a?{k:'me',map:a.map,lv:a.me.lv||a.map*10-9}:{k:'me'
 function done(h){let a=null;try{a=keep(h)}finally{out(h)}for(const c of conns.values())if(c.key===h.key&&!c.ch)c.send(info(a))}
 // 退出：刚挨过打就多留 5 秒，期间被吃掉按死亡算；否则马上离场
 function quit(c){const h=c.ch;if(!h)return;c.ch=null;h.conn=null;if(h.room.s.hot(h.slot)){h.away=5;h.room.s.away(h.slot,true);c.send(info(h.room.s.save(h.slot)))}else done(h)}
-const clean=n=>String(n||'?').replace(/[\u0000-\u001f<>]/g,'').slice(0,12)||'?';
+const clean=n=>{let o='';for(const c of String(n||'').slice(0,80).replace(/[\u0000-\u001f\u007f<>\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g,'').trim()){if(o.length+c.length>12)break;o+=c}return o||'?'};
 function onMsg(c,str){let m;try{m=JSON.parse(str)}catch{return}if(!m||typeof m!=='object')return;
  if(m.k==='ping')c.send(JSON.stringify({k:'pong',t:m.t,n:conns.size}));
  else if(m.k==='auth'){if(c.key||typeof m.id!=='string'||!/^[0-9a-f]{40}$/.test(m.id))return;c.key=store.key(m.id);c.name=clean(m.name);const h=chars.get(c.key);c.send(info(h?h.room.s.save(h.slot):store.get(c.key)))}
  else if(m.k==='join'){if(!c.key||c.ch)return;let h=chars.get(c.key);if(h&&!h.conn&&h.room.s.dead(h.slot)){done(h);h=null}
-  if(h){if(h.conn){h.conn.ch=null;h.conn.send('{"k":"out"}')}h.conn=c;c.ch=h;h.away=0;h.room.s.back(h.slot)}else{h={key:c.key,name:c.name,conn:c};c.ch=h;place(h,store.get(c.key))}}
+  if(h){if(h.conn){h.conn.ch=null;h.conn.send('{"k":"out"}')}h.conn=c;c.ch=h;h.away=0;h.name=c.name;h.room.s.back(h.slot,h.name)}else{h={key:c.key,name:c.name,conn:c};c.ch=h;place(h,store.get(c.key))}}
  else if(m.k==='leave')quit(c);
  else if(m.k==='name'){if(c.key&&!c.ch)c.name=clean(m.name)}
  // 新游戏：清掉在线进度，从第 1 图 1 级重来

@@ -852,7 +852,7 @@ function createRoom(send,onNext){
  function save(slot){const c=C.get(slot);if(!c||!c.u)return undefined;const p=c.u,N=(G.map-1)*3;if(p.up)return G.map>=MAPN?null:{map:G.map+1,me:{path:p.path.slice(),pq:p.pq.slice()}};
   if(p.dead)return{map:G.map,me:{path:p.path.slice(0,N)}};const R=v=>Math.round(v*100)/100;return{map:G.map,me:{path:p.path.slice(),pq:p.pq.slice(),lv:p.lv,xp:R(p.xp),hp:R(p.hp),fat:R(p.fat||0),done:p.done,kills:p.kills||0,diet:{...p.diet},tk:prim(p.tk||{}),acd:prim(p.acd||{})}}}
  const hot=slot=>{const p=C.get(slot)?.u;return!!p&&!p.dead&&!p.up&&G.t-(p.hurtT??-99)<5},dead=slot=>!!C.get(slot)?.u?.dead,away=(slot,v)=>{const c=C.get(slot);if(c){c.away=v;c.q=[]}};
- function back(slot){const c=C.get(slot);c.away=false;c.q=[];c.known=new Map();c.kf=null;c.ack=0;hello(c)}
+ function back(slot,name){const c=C.get(slot);if(name&&name!==c.name){c.name=name;if(c.u){c.u.nick=name;c.u.nv=(c.u.nv||0)+1}}c.away=false;c.q=[];c.known=new Map();c.kf=null;c.ack=0;hello(c)}
  function drop(slot){const c=C.get(slot);if(c){if(c.u)leave(c.u);C.delete(slot)}}
  // ---- 收到玩家消息 ----
  function msg(slot,str){const m=JSON.parse(str),c=conn(slot);if(!c)return;
@@ -884,7 +884,7 @@ function createRoom(send,onNext){
 let BUF=Buffer.allocUnsafe(65536);const i16=v=>v<-32767?-32767:v>32767?32767:Math.round(v),u16=v=>v<0?0:v>65535?65535:Math.round(v),u8=v=>v<0?0:v>255?255:Math.round(v),a16=a=>{a%=TAU;return Math.round((a<0?a+TAU:a)*10000)};
  const foodNear=c=>{const p=c.u,K=c.kf||(c.kf=new Set());c.fa=c.fa||[];c.fd=c.fd||[];const L=new Set();for(const f of G.food){const dx=Math.abs(f.x-p.x),dy=Math.abs(f.y-p.y);if(K.has(f.id)){if(dx<1900&&dy<1500)L.add(f.id)}else if(dx<1500&&dy<1150){L.add(f.id);c.fa.push(foodOut(f))}}for(const id of K)if(!L.has(id))c.fd.push([id]);c.kf=L};
  function snapshot(c){const p=c.u,K=c.known,px=p.x,py=p.y,b=BUF;let add=null,del=null,n=0,o=62;const st=++SNO;
-  for(const u of G.us){const dx=u.x-px,dy=u.y-py;if(dx>=1250||dx<=-1250||dy>=900||dy<=-900||u===p||u.dead||u.player&&!u.live)continue;const ver=u.cp*64+(u.player?u.path.length:0);let k=K.get(u.id);if(!k||k.v!==ver){if(k)k.v=ver;else K.set(u.id,k={v:ver,s:0});(add||(add=[])).push(u.player?{id:u.id,pl:u.slot,n:u.nick,lv:u.lv,path:u.path}:{id:u.id,kd:u.kind,cp:u.cp,sj:R2(u.sj),tmp:u.tmp})}k.s=st;
+  for(const u of G.us){const dx=u.x-px,dy=u.y-py;if(dx>=1250||dx<=-1250||dy>=900||dy<=-900||u===p||u.dead||u.player&&!u.live)continue;const ver=u.cp*64+(u.player?u.path.length+(u.nv||0)*1e6:0);let k=K.get(u.id);if(!k||k.v!==ver){if(k)k.v=ver;else K.set(u.id,k={v:ver,s:0});(add||(add=[])).push(u.player?{id:u.id,pl:u.slot,n:u.nick,lv:u.lv,path:u.path}:{id:u.id,kd:u.kind,cp:u.cp,sj:R2(u.sj),tmp:u.tmp})}k.s=st;
    if(o>65000)continue;b.writeUInt32LE(u.id,o);b.writeInt16LE(i16(u.x*8),o+4);b.writeInt16LE(i16(u.y*8),o+6);b.writeUInt16LE(a16(u.a),o+8);b[o+10]=u8(u.hp/u.mhp*255);b.writeUInt16LE(flags(u,p),o+11);o+=13;n++}
   for(const[id,k]of K)if(k.s!==st){(del||(del=[])).push(id);K.delete(id)}
   let E=null;for(const e of evs){if(e.w?e.w!==p:e.o===p||e.x!==undefined&&(Math.abs(e.x-px)>=1250||Math.abs(e.y-py)>=900))continue;(E||(E=[])).push(e.s||(e.s=JSON.stringify([e.k,e.d,e.t])))}

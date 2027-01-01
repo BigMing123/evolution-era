@@ -3,12 +3,12 @@
 const $=i=>document.getElementById(i),R=Render,ov=$('ov'),cx=ov.getContext('2d');
 const touch=matchMedia('(pointer:coarse)').matches,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // 语言：默认英文
-const L10N={en:{mp:{lord:'A player hit the level cap. The Apex is here!',dead:'You were eaten',back:'Back in 3 seconds',wait:'Entering…',lost:'Connection lost',out:'This character was opened somewhere else',you:'You',on:'Online',try:'Connecting…',off:'Offline',re:n=>'Reconnecting in '+n+'s',reNow:'Reconnecting…',dn:n=>'Back to Lv '+n,ms:' ms',ping:'Ping ',n:n=>n+(n===1?' player':' players'),goOn:'Start',dice:'New random name',sure:'Tap again to erase online progress',goOff:'Offline mode',solo:'Single player',tryN:(a,b)=>'Connecting… '+a+'/'+b},title:'Evolution Era',go:'Start',cont:'Continue',fresh:'New game',win:'Landfall awaits',lord:'Max level here! Defeat the apex to move on',cap:'Max level · Defeat the apex to move on',capE:'Max level · Defeat the apex to finish',lordE:'Max level! Defeat the last apex to finish',capX:'No more XP here',grats:'Congratulations!',up:'You have evolved into a higher environment',
+const L10N={en:{mp:{lord:'A player hit the level cap. The Apex is here!',dead:'You were eaten',back:'Back in 3 seconds',wait:'Entering…',lost:'Connection lost',out:'This character was opened somewhere else',you:'You',on:'Online',try:'Connecting…',off:'Offline',re:n=>'Reconnecting in '+n+'s',reNow:'Reconnecting…',dn:n=>'Back to Lv '+n,ms:' ms',ping:'Ping ',n:n=>n+(n===1?' player':' players'),goOn:'Start',dice:'New random name',rename:'Edit name',name:'Your name',sure:'Tap again to erase online progress',goOff:'Offline mode',solo:'Single player',tryN:(a,b)=>'Connecting… '+a+'/'+b},title:'Evolution Era',go:'Start',cont:'Continue',fresh:'New game',win:'Landfall awaits',lord:'Max level here! Defeat the apex to move on',cap:'Max level · Defeat the apex to move on',capE:'Max level · Defeat the apex to finish',lordE:'Max level! Defeat the last apex to finish',capX:'No more XP here',grats:'Congratulations!',up:'You have evolved into a higher environment',
   maps:['Primordial Ocean','Plankton Layer','Diatom Colony','Micro Food Web','Open-Ocean Drift','Marine Snow','Sponge Gardens','Seafloor Sediment','Ancient Reef','Coral Colony','Seagrass Forest','Continental Shelf'],
   env:['Calm water. Learn to hunt','Sunlit pools heal you','Hide in diatom thickets to lose hunters','Whirlpools pull everything in','Ride the currents to go faster','Cold patches slow you, but hold more food','Sponges blast water and push you away','Low oxygen: stay too long and you lose health','Hot vents erupt. Leave when they glow','Salty water: everyone inside takes more damage','Hide in seagrass to lose hunters','Swells push the whole sea back and forth'],
   fus:a=>a.join(' + ')+' Fusion!',
   at:n=>'Lv '+n+': ',or:' / ',more:n=>' +'+n,gs:'New skill',ga:'New ability',gsd:'Tap the right side to use it',fixd:'Lv 50: ',lean:'Toward: ',gf:'You have taken form',gfd:'From now on you change size, tail, color and pattern',nos:'You get a skill at Lv 10',norm:'Traits',dash:'Dash',newp:'New part',sec:'s',stat:'Stats',st:['Attack','Health','Defense','Speed','Recovery','Haste'],lvw:'Level ',pause:'Leave and save',saved:'Your creature has left the water. Progress is saved in this browser.',abil:'Abilities',dashd:'Dash forward and avoid hits',foe:{t:'Nearest foe',hard:'hard shell',grip:'grabs you',slow:'slows you',spd:'fast',reg:'heals itself',shoot:'shoots',charge:'charges',nova:'shockwave',spit:'spits',summon:'calls helpers',none:'nothing special'},upg:'Upgrade',swp:'Swap to',},
- zh:{mp:{lord:'有玩家满级了，霸主出现！',dead:'你被吃掉了',back:'3 秒后重来',wait:'正在进入…',lost:'连接断开了',out:'你的角色在别的页面打开了',you:'你',on:'已联网',try:'正在连接…',off:'离线',re:n=>n+' 秒后重连',reNow:'正在重连…',dn:n=>'回到 '+n+' 级重新开始',ms:' 毫秒',ping:'延迟 ',n:n=>n+' 人在线',goOn:'开始',dice:'换一个随机名字',sure:'再点一次，清空在线进度',goOff:'离线模式',solo:'单机',tryN:(a,b)=>'正在连接… '+a+'/'+b},title:'进化纪元',go:'开始',cont:'继续',fresh:'新游戏',win:'陆地就在前方',lord:'本图已满级！打败霸主，才能进入下一张图',cap:'已满级 · 打败霸主，进入下一张图',capE:'已满级 · 打败最后的霸主就通关',lordE:'已满级！打败最后的霸主就通关',capX:'打其他生物不再加经验',grats:'恭喜你！',up:'进化到了更高级的环境',
+ zh:{mp:{lord:'有玩家满级了，霸主出现！',dead:'你被吃掉了',back:'3 秒后重来',wait:'正在进入…',lost:'连接断开了',out:'你的角色在别的页面打开了',you:'你',on:'已联网',try:'正在连接…',off:'离线',re:n=>n+' 秒后重连',reNow:'正在重连…',dn:n=>'回到 '+n+' 级重新开始',ms:' 毫秒',ping:'延迟 ',n:n=>n+' 人在线',goOn:'开始',dice:'换一个随机名字',rename:'改名字',name:'你的名字',sure:'再点一次，清空在线进度',goOff:'离线模式',solo:'单机',tryN:(a,b)=>'正在连接… '+a+'/'+b},title:'进化纪元',go:'开始',cont:'继续',fresh:'新游戏',win:'陆地就在前方',lord:'本图已满级！打败霸主，才能进入下一张图',cap:'已满级 · 打败霸主，进入下一张图',capE:'已满级 · 打败最后的霸主就通关',lordE:'已满级！打败最后的霸主就通关',capX:'打其他生物不再加经验',grats:'恭喜你！',up:'进化到了更高级的环境',
   maps:['原始海洋','浮游水层','硅藻群落','微型食物网','远洋浮游带','海洋雪原','海绵群落','海底沉积区','原始礁石区','珊瑚群落','海草森林','大陆架浅海'],
   env:['水流平静，先学会捕猎','待在阳光里会回血','躲进硅藻丛，敌人看不见你','漩涡会把所有东西吸进去','顺着洋流游，速度更快','寒冷区会变慢，但食物更多','海绵会喷水，把你推开','缺氧区待久了会掉血','热泉会喷发，变亮时快离开','高盐区里，谁挨打都更疼','躲进海草，敌人看不见你','涌浪会把整片海来回推'],
   fus:a=>a.join('')+'融合！',
@@ -31,7 +31,7 @@ const keys={},mouse={x:0,y:0},stick={id:null,x:0,y:0,ox:0,oy:0};
 // 永远横屏：手机竖拿时整个画面转 90°；电脑窄窗口则留黑边
 function size(){const W=innerWidth,H=innerHeight,st=$('stage').style;rot=touch&&H>W;ox=oy=0;
  if(rot){vw=H;vh=W}else{vw=W;vh=Math.min(H,Math.round(W/1.5));oy=(H-vh)/2|0}
- st.width=vw+'px';st.height=vh+'px';st.transform=rot?`translate(${W}px,0) rotate(90deg)`:`translate(0,${oy}px)`;
+ st.width=vw+'px';st.height=vh+'px';st.transform=rot?`translate(${W}px,0) rotate(90deg)`:`translate(0,${oy}px)`;document.body.classList.toggle('rot',!!rot);
  zoom=Math.sqrt(vw*vh)/Math.sqrt(1672*941);const u=vh/941;st.setProperty('--u',u+'px');st.setProperty('--t',Math.max(u,.64)+'px');st.setProperty('--k',Math.max(u,.42)+'px');
  dpr=Math.min(devicePixelRatio||1,2);const k=Math.min(dpr,Math.sqrt(2.6e6/(vw*vh)))*q;R.resize(Math.max(2,Math.round(vw*k)),Math.max(2,Math.round(vh*k)));ov.width=vw*dpr;ov.height=vh*dpr}
 const at2=e=>rot?[e.clientY,innerWidth-e.clientX]:[e.clientX-ox,e.clientY-oy];
@@ -386,7 +386,17 @@ function control(){imx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLe
 // 玩家名字：随机生成，主界面点骰子换一个
 const NAMES={zh:['闪亮,迷路,爱笑,贪吃,发光,勇敢,瞌睡,神秘,暴躁,温柔,飞驰,孤独,倔强,调皮,深海,远古,傲娇,佛系,淡定,疯狂,冰冷,滚烫,带刺,透明,彩虹,午夜,逆流,无敌,隐身,摸鱼,微醺,快乐,咸味,慢吞吞的,圆滚滚的,亮晶晶的,软绵绵的,气鼓鼓的','水母,海星,章鱼,河豚,海马,虎鲸,海龟,海胆,磷虾,乌贼,鹦鹉螺,三叶虫,硅藻,海兔,水熊虫,灯笼鱼,小丑鱼,海獭,企鹅,海豹,寄居蟹,珊瑚,泡泡,浪花,贝壳,龙虾,海葵,鲸鱼,鲨鱼,蝠鲼,海参,扇贝,锦鲤,草履虫,变形虫,船长,水手,漂流瓶'],en:['Shiny,Lost,Happy,Hungry,Brave,Sleepy,Spiky,Salty,Lucky,Wild,Calm,Tiny,Turbo,Neon,Misty,Icy,Sunny,Grumpy,Silent,Cosmic','Jelly,Squid,Puffer,Orca,Urchin,Krill,Diatom,Shark,Whale,Otter,Seal,Coral,Bubble,Shell,Ray,Koi,Crab,Eel,Clam,Amoeba']};
 const newNick=()=>{const[A,B]=NAMES[lang==='zh'?'zh':'en'].map(s=>s.split(',')),r=l=>l[Math.random()*l.length|0],o=store.get('nick');let n;do n=r(A)+r(B);while(n===o);store.set('nick',n);return n};
-const nick=()=>{const n=store.get('nick');return typeof n==='string'&&n&&!/^(玩家|Player )\d+$/.test(n)?n:newNick()};
+const nick=()=>{const n=store.get('nick');return typeof n==='string'&&n&&(store.get('named')||!/^(玩家|Player )\d+$/.test(n))?n:newNick()};
+// 自己改名字：点笔开始打字，再点一下笔（或回车、点别处）保存。输入法拼字过程中不处理；最多 12 个字符
+const cleanNick=v=>{let o='';for(const c of String(v).replace(/[\u0000-\u001f\u007f<>\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g,'').replace(/\s+/g,' ').trim()){if(o.length+c.length>12)break;o+=c}return o.trim()};
+{const i=$('nicki'),pen=$('pen'),who=$('who');let ime=false,ed=false,was=false;
+ const open=()=>{ed=true;i.value=nick();who.classList.add('ed');pen.setAttribute('aria-pressed','true');i.focus();i.select()};
+ const close=keep=>{if(!ed)return;ed=ime=false;const v=cleanNick(i.value);if(keep&&v&&v!==nick()){store.set('nick',v);store.set('named',1);Link.send({k:'name',name:v})}who.classList.remove('ed');pen.setAttribute('aria-pressed','false');i.blur();netUI()};
+ i.addEventListener('compositionstart',()=>{ime=true});i.addEventListener('compositionend',()=>{ime=false});i.onblur=()=>close(true);
+ // 打字时不触发游戏快捷键（比如 M 是静音）
+ for(const t of['keydown','keyup','keypress'])i.addEventListener(t,e=>{e.stopPropagation();if(t!=='keydown'||ime||e.isComposing||e.keyCode===229)return;if(e.key==='Enter')close(true);else if(e.key==='Escape')close(false)});
+ // 按下去的瞬间先记住是不是正在改，免得输入框先失去焦点、松手时又被打开
+ pen.addEventListener('pointerdown',e=>{was=ed;e.preventDefault()});pen.onclick=e=>{if(e.detail===0?ed:was)close(true);else open();was=false}}
 function dice(){const n=newNick(),d=$('dice');Link.send({k:'name',name:n});netUI();d.classList.remove('roll');void d.offsetWidth;d.classList.add('roll')}
 // 服务器的位置快照是紧凑的二进制，这里拆回原来的样子
 const TD=new TextDecoder(),unsnap=b=>{const d=new DataView(b),n=d.getUint16(44,1),o=d.getUint32(58,1),u=[],q=i=>d.getInt16(i,1)/8;for(let i=0,k=62;i<n;i++,k+=13)u.push([d.getUint32(k,1),q(k+4),q(k+6),d.getUint16(k+8,1)/10000,d.getUint8(k+10)/255,d.getUint16(k+11,1)]);
@@ -412,7 +422,7 @@ let sure=0;function fresh(){if(!Link.ok){begin(true);return}if(sure>performance.
 const lagC=v=>v<150?'g':v<300?'y':'r';
 // 连得上但太慢（超过 200 毫秒）：多给一个“离线模式”按钮；出现后就一直留着。刚打开页面时头几次延迟不准，不算
 let laggy=false;function netUI(){const M=T.mp,v=Math.round(Link.ping),e=$('net');e.className=Link.ok?lagC(v):Link.st==='off'?'':'try';$('nets').textContent=Link.ok?M.on+' · '+M.ping+v+M.ms+' · '+M.n(Link.people):Link.none?M.off:Link.st==='off'?M.off+' · '+(Link.left?M.re(Link.left):M.reNow):M.tryN(Math.min(Link.MAX,Link.n+1),Link.MAX);
- $('nick').textContent=nick();$('dice').setAttribute('aria-label',M.dice);const a=$('lag');a.className=ONL?lagC(v):'';a.textContent='';a.append(document.createElement('i'),ONL?M.ping+v+M.ms:M.solo);
+ $('nick').textContent=nick();$('pen').setAttribute('aria-label',M.rename);$('nicki').setAttribute('aria-label',M.name);$('dice').setAttribute('aria-label',M.dice);const a=$('lag');a.className=ONL?lagC(v):'';a.textContent='';a.append(document.createElement('i'),ONL?M.ping+v+M.ms:M.solo);
  const cont=save?' · '+T.maps[save.map-1]+' Lv '+(snap0?snap0.me.lv:save.map*10-9):'';
  // 只有一个按钮：连上 = 开始（联机）；没连上 = 离线模式（单机）
  const tx=Link.ok?M.goOn+(Link.me?' · '+T.maps[Link.me.map-1]+' Lv '+Link.me.lv:''):M.goOff+cont;if($('go').textContent!==tx)$('go').textContent=tx;$('fresh').hidden=Link.ok?!Link.me:(save?false:true);{const t=sure>performance.now()&&Link.ok?M.sure:T.fresh;if($('fresh').textContent!==t)$('fresh').textContent=t}if(Link.ok&&Link.warm&&Link.ping>200)laggy=true;const slow=laggy&&Link.ok;$('off').hidden=!slow;if(slow&&$('off').textContent!==M.goOff+cont)$('off').textContent=M.goOff+cont;$('saved').textContent=(!Link.ok||slow)&&snap0?T.saved:''}
@@ -432,7 +442,7 @@ const Net=(()=>{
    Object.assign(J,{stop:0,slow:0,punch:0,chain:0,sparks:[],waves:[],ghosts:[],cuts:[],names:[]});FX.clear();SkillFX.live.clear();warp.on=2;warp.t=0;warp.z=.8;warp.f=1;asked=false;banner(m.map);$('wait').className='';return}
   if(m.k==='re'){me0(m);wave(p.x,p.y,.8,.8);return}
   if(m.k!=='s'||!p)return;
-  for(const a of m.add||[]){let u=ids.get(a.id);if(a.pl!==undefined){if(!u){u=mkPlayer({path:a.path});u.id=a.id;u.slot=a.pl;u.live=true;u.nick=a.n;u.sk0='cell';u.buf=[];ids.set(a.id,u);if(LIVE['$p'+a.pl]?.sig===sigP(a.path))u.sk0='$p'+a.pl}u.lv=a.lv;u.path=a.path;u.fx=tally(a.path);stats(u);u.s=u.s||u.sT;if(LIVE['$p'+a.pl]?.sig!==sigP(a.path)&&!bq.includes(u))bq.push(u)}
+  for(const a of m.add||[]){let u=ids.get(a.id);if(a.pl!==undefined){if(!u){u=mkPlayer({path:a.path});u.id=a.id;u.slot=a.pl;u.live=true;u.nick=a.n;u.sk0='cell';u.buf=[];ids.set(a.id,u);if(LIVE['$p'+a.pl]?.sig===sigP(a.path))u.sk0='$p'+a.pl}u.nick=a.n;u.lv=a.lv;u.path=a.path;u.fx=tally(a.path);stats(u);u.s=u.s||u.sT;if(LIVE['$p'+a.pl]?.sig!==sigP(a.path)&&!bq.includes(u))bq.push(u)}
    else if(!u){if(!KIND[a.kd])continue;u=mk(a.kd,0,0);u.id=a.id;u.cp=a.cp;u.sj=a.sj||1;u.tmp=a.tmp;u.s=sizeOf(u);u.buf=[];ids.set(a.id,u)}else{u.cp=a.cp;u.sT=sizeOf(u)}u.mhp=100}
   for(const q of m.u){const u=ids.get(q[0]);if(!u||u.dead)continue;if(!u.buf.length){u.x=q[1];u.y=q[2];u.a=q[3];u.in=0}u.buf.push([m.t,q[1],q[2],q[3],q[4],q[5]]);if(u.buf.length>14)u.buf.shift()}
   for(const id of m.del||[]){const u=ids.get(id);if(u&&!u.dead)gone(u)}
