@@ -18,9 +18,9 @@ if ! command -v caddy >/dev/null; then curl -fsSL https://dl.cloudsmith.io/publi
 id evo >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin evo
 mkdir -p $DATA; chown evo:evo $DATA; chmod 700 $DATA
 [ -d $APP/.git ] && git -C $APP pull -q --ff-only || { rm -rf $APP; git clone -q --depth 1 "$REPO" $APP; }
-IP=$(curl -fsS4 https://api.ipify.org); DOMAIN=${DOMAIN:-${IP//./-}.sslip.io}
+IP=$(curl -fsS4 https://api.ipify.org); DOMAIN=${DOMAIN:-${IP//./-}.sslip.io}; EXTRA=${EXTRA-, evo.bannerweave.com}
 cat > /etc/caddy/Caddyfile <<C
-$DOMAIN {
+$DOMAIN$EXTRA {
 	encode gzip
 	reverse_proxy 127.0.0.1:8080
 }
