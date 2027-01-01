@@ -1,13 +1,12 @@
 // 联机服务器：网页 + WebSocket + 房间。只用 Node.js 自带功能。启动：PORT=8080 node index.js
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const PORT=+process.env.PORT||8080,WEB=process.env.WEB||path.join(__dirname,'web'),MAXP=+process.env.ROOM||50,BOTS=+process.env.TESTBOTS||0,DELAY=+process.env.DELAY||0,MAXC=+process.env.MAX||250,PERIP=+process.env.PERIP||30,HOST=process.env.HOST||'0.0.0.0';
-const src=fs.readFileSync(path.join(__dirname,'room.js'),'utf8');
-const newRoom=()=>{const m={exports:{}};new Function('module','exports','require',src)(m,m.exports,require);return m.exports}; // 每个房间一份独立的规则
+const PORT=+process.env.PORT||8080,WEB=process.env.WEB||path.join(__dirname,'web'),MAXP=+process.env.PERROOM||100,BOTS=+process.env.TESTBOTS||0,DELAY=+process.env.DELAY||0,MAXC=+process.env.MAX||250,PERIP=+process.env.PERIP||30,HOST=process.env.HOST||'0.0.0.0';
+const createRoom=require('./room.js'); // 所有房间共用一份规则代码，各有各的数据
 const store=require('./store.js')(process.env.DATA||path.join(__dirname,'data'));
 const rooms=[],conns=new Map(),chars=new Map(),bySlot=new Map();let nid=0,nslot=0;
 const toSlot=(slot,str)=>bySlot.get(slot)?.conn?.send(str);
-function roomFor(map){let r=rooms.find(r=>r.map===map&&r.s.size<MAXP);if(r)return r;r={map,idle:0};r.s=newRoom()(toSlot,slot=>{const h=bySlot.get(slot);if(h){const a=keep(h);out(h);place(h,a)}});r.s.open(map);if(BOTS)r.s.bots(BOTS);rooms.push(r);return r}
+function roomFor(map){let r=rooms.find(r=>r.map===map&&r.s.size<MAXP);if(r)return r;r={map,idle:0};r.s=createRoom(toSlot,slot=>{const h=bySlot.get(slot);if(h){const a=keep(h);out(h);place(h,a)}});r.s.open(map);if(BOTS)r.s.bots(BOTS);rooms.push(r);return r}
 // 角色：进场 / 存档 / 离场。存档内容全部由服务器自己算，手机改不了
 function place(h,a){h.slot=++nslot;h.saveT=10;h.away=0;h.room=roomFor(a?.map||1);chars.set(h.key,h);bySlot.set(h.slot,h);h.room.s.enter(h.slot,h.name,a?.me)}
 function keep(h){const a=h.room.s.save(h.slot);if(a===undefined)return null;if(a===null){store.del(h.key);return null}store.put(h.key,h.name,a);return a}
@@ -31,16 +30,19 @@ function onMsg(c,str){let m;try{m=JSON.parse(str)}catch{return}if(!m||typeof m!=
 function saves(dt){for(const h of[...chars.values()])try{if(!h.conn){if((h.away-=dt)<=0||h.room.s.dead(h.slot))done(h)}else if((h.saveT-=dt)<=0){h.saveT=10;keep(h)}}catch(e){console.error('存档出错',e.message)}}
 function bye(){for(const h of chars.values())try{keep(h)}catch(e){console.error(e.message)}store.close();process.exit(0)}
 process.on('SIGTERM',bye);process.on('SIGINT',bye);
+// 负载：每 2 秒看一次处理器用了几成，忙就让怪算得粗一点，闲了自动恢复
+const LV=[2,3,4,6];let span=0,load=0,lod=2,calm=0,elu=performance.eventLoopUtilization();
 let last=process.hrtime.bigint();
-setInterval(()=>{const n=process.hrtime.bigint(),dt=Math.min(.25,Number(n-last)/1e9);last=n;for(let i=rooms.length-1;i>=0;i--){const r=rooms[i];if(!r.s.size){if((r.idle+=dt)>30)rooms.splice(i,1);continue}r.idle=0;try{r.s.run(dt)}catch(e){console.error('房间出错',e);for(const h of[...chars.values()])if(h.room===r){if(h.conn){h.conn.ch=null;h.conn.close()}bySlot.delete(h.slot);chars.delete(h.key)}rooms.splice(i,1)}}saves(dt)},1000/60);
+setInterval(()=>{const n=process.hrtime.bigint(),dt=Math.min(.25,Number(n-last)/1e9);last=n;for(let i=rooms.length-1;i>=0;i--){const r=rooms[i];if(!r.s.size){if((r.idle+=dt)>30)rooms.splice(i,1);continue}r.idle=0;try{r.s.run(dt)}catch(e){console.error('房间出错',e);for(const h of[...chars.values()])if(h.room===r){if(h.conn){h.conn.ch=null;h.conn.close()}bySlot.delete(h.slot);chars.delete(h.key)}rooms.splice(i,1)}}saves(dt);if((span+=dt)>=2){span=0;const e=performance.eventLoopUtilization(),u=performance.eventLoopUtilization(e,elu).utilization;elu=e;load+=(u-load)*.5;
+ if(load>.82&&lod<6)lod=LV[LV.indexOf(lod)+1];else if(load<.62&&lod>2&&++calm>=3){lod=LV[LV.indexOf(lod)-1];calm=0}if(load>=.62)calm=0;createRoom.lod(lod)}},1000/60);
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.png':'image/png'};
-const web=http.createServer((q,s)=>{let u;try{u=decodeURIComponent(q.url.split('?')[0])}catch{s.statusCode=400;s.end();return}if(u==='/health'){s.end(JSON.stringify({ok:true,people:conns.size,accounts:store.count,rooms:rooms.map(r=>[r.map,r.s.size])}));return}
+const web=http.createServer((q,s)=>{let u;try{u=decodeURIComponent(q.url.split('?')[0])}catch{s.statusCode=400;s.end();return}if(u==='/health'){s.end(JSON.stringify({ok:true,people:conns.size,accounts:store.count,load:Math.round(load*100),lod,memory:Math.round(process.memoryUsage().rss/1e6),rooms:rooms.map(r=>[r.map,r.s.size])}));return}
  if(u==='/config.js'){s.setHeader('content-type',MIME['.js']);s.end("window.EVO_SERVER='same';");return}
  const f=path.normalize(path.join(WEB,u==='/'?'index.html':u));if(!f.startsWith(path.resolve(WEB)+path.sep)||/(^|\/)\./.test(u)){s.statusCode=403;s.end();return}fs.readFile(f,(e,b)=>{if(e){s.statusCode=404;s.end('404');return}s.setHeader('content-type',MIME[path.extname(f)]||'application/octet-stream');s.end(b)})});
 // WebSocket（RFC 6455 的最小实现：文字消息、心跳、关闭）
 web.on('upgrade',(q,k)=>{const key=q.headers['sec-websocket-key'];if(q.url.split('?')[0]!=='/ws'||!key){k.destroy();return}
  // 满员、同一地址开太多连接：直接拒绝
- const ip=String(q.headers['x-forwarded-for']||q.socket.remoteAddress||'').split(',').pop().trim();let same=0;for(const c of conns.values())if(c.ip===ip)same++;if(conns.size>=MAXC||same>=PERIP){k.end('HTTP/1.1 503 Full\r\nConnection: close\r\n\r\n');return}
+ const ip=String(q.headers['x-forwarded-for']||q.socket.remoteAddress||'').split(',').pop().trim();let same=0;for(const c of conns.values())if(c.ip===ip)same++;if(conns.size>=MAXC||same>=PERIP||load>.93&&lod===6&&conns.size>20){k.end('HTTP/1.1 503 Full\r\nConnection: close\r\n\r\n');return}
  k.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+crypto.createHash('sha1').update(key+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')+'\r\n\r\n');k.setNoDelay(true);
  const frame=(op,b)=>{const n=b.length,h=n<126?Buffer.from([128|op,n]):n<65536?Buffer.from([128|op,126,n>>8,n&255]):(()=>{const h=Buffer.alloc(10);h[0]=128|op;h[1]=127;h.writeBigUInt64BE(BigInt(n),2);return h})();if(!k.destroyed)k.write(n?Buffer.concat([h,b]):h)};
  const later=f=>DELAY?setTimeout(f,DELAY/2):f();
@@ -49,6 +51,6 @@ web.on('upgrade',(q,k)=>{const key=q.headers['sec-websocket-key'];if(q.url.split
  k.on('data',d=>{c.seen=Date.now();buf=buf.length?Buffer.concat([buf,d]):d;for(;;){if(buf.length<2)return;const fin=buf[0]&128,op=buf[0]&15;let n=buf[1]&127,o=2;if(!(buf[1]&128)){bye();return}if(n===126){if(buf.length<4)return;n=buf.readUInt16BE(2);o=4}else if(n===127){bye();return}if(n>4096){bye();return}if(buf.length<o+4+n)return;
   const m=buf.subarray(o,o+4),p=Buffer.from(buf.subarray(o+4,o+4+n));for(let i=0;i<n;i++)p[i]^=m[i&3];buf=buf.subarray(o+4+n);
   if(op===8){bye();return}if(op===9){frame(10,p);continue}if(op===10)continue;{const t=Date.now();if(t-rt>1000){rt=t;rn=0}if(++rn>120){bye();return}}msg.push(p);if(msg.length>16){bye();return}if(fin){const s=Buffer.concat(msg).toString();msg=[];later(()=>{if(conns.has(c.id))onMsg(c,s)})}}});
- k.on('close',bye);k.on('error',bye)});
+ k.on('close',bye);k.on('end',bye);k.on('error',bye)});
 setInterval(()=>{for(const c of conns.values()){if(Date.now()-c.seen>30000)c.close();else c.ping()}},10000);
 web.listen(PORT,HOST,()=>console.log('服务器已启动，端口 '+PORT));

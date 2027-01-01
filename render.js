@@ -71,10 +71,19 @@ const vaoF=gl.createVertexArray();
 
 const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
 gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
-const TEXH=4096;let dx=2,dy=ATLAS_H+4,dh=0,dirty=false;
-function clearDyn(){for(const k in SPR)if(k[0]==='$')delete SPR[k];const h=Math.min(TEXH,dy+dh+6)-ATLAS_H;if(h>8){gl.bindTexture(gl.TEXTURE_2D,tex);gl.texSubImage2D(gl.TEXTURE_2D,0,0,ATLAS_H,ATLAS_W,h,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(ATLAS_W*h*4))}dx=2;dy=ATLAS_H+4;dh=0}
+const TEXH=4096;let dirty=false,shelves=[],top0=0;
+const wipe=(x,y,w,h)=>{gl.bindTexture(gl.TEXTURE_2D,tex);gl.texSubImage2D(gl.TEXTURE_2D,0,x,y,w,h,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(w*h*4))};
+function clearDyn(){for(const k in SPR)if(k[0]==='$')delete SPR[k];const y0=ATLAS_H+4;if(top0>y0)wipe(0,ATLAS_H,ATLAS_W,Math.min(TEXH,top0+4)-ATLAS_H);shelves=[];top0=y0}
+// 贴图分层摆放：每层记着哪些格子空着，走了的生物把格子让出来
+function room(w,h){const W=w+4,H=Math.ceil((h+4)/12)*12;let b=null;for(const q of shelves)if(q.h>=h+4&&(!b||q.h<b.h)&&q.f.some(f=>f[1]>=W))b=q;
+  if(!b||b.h>H*1.5)if((top0||(top0=ATLAS_H+4))+H<=TEXH-4){b={y:top0,h:H,f:[[2,ATLAS_W-4]]};shelves.push(b);top0+=H}
+  if(!b)return null;const i=b.f.findIndex(f=>f[1]>=W),f=b.f[i],x=f[0];f[0]+=W;f[1]-=W;if(f[1]<4)b.f.splice(i,1);return[x,b.y,W]}
+function free(n){const m=SPR[n],c=m&&m.c;if(!c)return;delete SPR[n];wipe(m[0],m[1],m[2],m[3]);const q=shelves.find(q=>q.y===m[1]);if(!q)return;q.f.push([m[0],c]);q.f.sort((a,b)=>a[0]-b[0]);for(let i=1;i<q.f.length;)if(q.f[i-1][0]+q.f[i-1][1]>=q.f[i][0]){q.f[i-1][1]+=q.f[i][1];q.f.splice(i,1)}else i++;
+  const nil=q=>q.f.length===1&&q.f[0][1]>=ATLAS_W-8;for(let i=1;i<shelves.length;)if(nil(shelves[i])&&nil(shelves[i-1])){shelves[i-1].h+=shelves[i].h;shelves.splice(i,1)}else i++;const l=shelves[shelves.length-1];if(l&&nil(l)){top0=l.y;shelves.pop()}}
 // 上传一张现场画的图，返回能否放下
-function put(n,c){const w=c.width,h=c.height;if(dx+w+4>ATLAS_W){dx=2;dy+=dh+4;dh=0}if(dy+h+4>TEXH)return false;gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texSubImage2D(gl.TEXTURE_2D,0,dx,dy,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);SPR[n]=[dx,dy,w,h];dx+=w+4;dh=Math.max(dh,h);dirty=true;return true}
+function put(n,c){free(n);const w=c.width,h=c.height,r=room(w,h);if(!r)return false;gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);if(c.data)gl.texSubImage2D(gl.TEXTURE_2D,0,r[0],r[1],w,h,gl.RGBA,gl.UNSIGNED_BYTE,c.data);else gl.texSubImage2D(gl.TEXTURE_2D,0,r[0],r[1],gl.RGBA,gl.UNSIGNED_BYTE,c);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);const m=SPR[n]=[r[0],r[1],w,h];m.c=r[2];dirty=true;return true}
+// 把一只生物的全部贴图让出来
+function drop(k){for(const n in SPR)if(n===k+'b'||n.startsWith(k+'l'))free(n)}
 const img=new Image();const ready=new Promise((ok,no)=>{img.onload=()=>{gl.bindTexture(gl.TEXTURE_2D,tex);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,ATLAS_W,TEXH,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
   gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
@@ -113,4 +122,4 @@ function end(hurt,punch=0,waves=[],fade=0){flush();gl.disable(gl.BLEND);gl.bindV
   const q=fb[1];for(const s of[1,2.2]){pass(pBl,fb[1],fb[2],s/q.w,0);gl.drawArrays(gl.TRIANGLES,0,3);pass(pBl,fb[2],fb[1],0,s/q.h);gl.drawArrays(gl.TRIANGLES,0,3)}
   pass(pFin,fb[0],null);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,fb[1].t);gl.activeTexture(gl.TEXTURE0);
   gl.uniform1i(pFin.u.bl,1);gl.uniform1i(pFin.u.tex,0);gl.uniform1f(pFin.u.t,T);gl.uniform1f(pFin.u.glw,sea.glow??.62);gl.uniform1f(pFin.u.hurt,hurt);gl.uniform1f(pFin.u.punch,punch);gl.uniform1f(pFin.u.fade,fade);gl.uniform1f(pFin.u.edge,edge);gl.uniform2f(pFin.u.cam,...cam);gl.uniform2f(pFin.u.view,...view);const wa=new Float32Array(16);waves.slice(-4).forEach((w,i)=>wa.set(w,i*4));gl.uniform4fv(pFin.u['wv[0]'],wa);gl.uniform2f(pFin.u.res,W,H);gl.drawArrays(gl.TRIANGLES,0,3);mode=0}
-return{put,clearDyn,setSea:s=>sea=s,get draws(){const d=draws;draws=0;return d},cv,gl,img,ready,resize,begin,spr,dot,rib,end}})();
+return{put,drop,clearDyn,setSea:s=>sea=s,get draws(){const d=draws;draws=0;return d},cv,gl,img,ready,resize,begin,spr,dot,rib,end}})();

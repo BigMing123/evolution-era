@@ -357,17 +357,17 @@ let KIND={};const AIW=.9,HPU=.12,HPK=.33,ATKK=.14,TOUGH=n=>[0,.92,.86,.88,.88,.9
 function setMap(n){G.map=n;G.base=(n-1)*10;const M=MAPS[n-1],prev=MAPS[Math.max(0,n-2)];KIND={};for(const k in ROLE){const L=M[k]||[prev.carn[0],prev.carn[1]];const R=ROLE[k];KIND[k]={...R,spr:L[0],tint:L[1]||undefined,shoot:L[2]==='shoot',school:k==='swarm'||L[2]==='school',diet:DIET[L[0]],
   hp:R.hp*(1+HPK*(n-1))*TOUGH(n)*AIW};const K=KIND[k];if(GROWN[k]){const path=growPath(Math.min(36,Math.round((1.5+(n-1)*2.7)*GROWN[k]+(k==='lord'?4:k==='apex'?2:0))));K.spr='$'+k;K.path=fitPath(path,n);K.gene=geneAt(K.path,n);K.rt=longer(K.path,n);K.tint=undefined;K.diet=K.gene.parts.map(w=>w.id);
    const f=tally(path);K.fx={};for(const q of EFX)if(f[q])K.fx[q]=Math.min(1.5,f[q])}else{K.diet=K.diet.map(o=>OD[o]);K.rt=longer([],n)}}KIND.lord.sk=M.sk}
-const G={sks:[],ps:[],zones:[],env:'calm',map:1,base:0,shots:[],us:[],food:[],fx:[],num:[],t:0,tide:TIDE,surge:0,nid:1,ev:[],p:null,pls:[],fdel:[],lord:null,respawn:[],shake:0,hurt:0};
+const newG=()=>({sks:[],ps:[],zones:[],env:'calm',map:1,base:0,shots:[],us:[],food:[],fx:[],num:[],t:0,tide:TIDE,surge:0,nid:1,ev:[],p:null,pls:[],fdel:[],lord:null,respawn:[],shake:0,hurt:0});let G=newG();
 // 联机：事件第三项 = 只发给谁（空 = 附近的人都收到）。NETC：这里是手机端，伤害由服务器算
 let NETC=false,SOLO=false; // SOLO：单机，这台手机自己算
 const emit=(k,d,w)=>G.ev.push([k,d,w]);
 const plays=f=>{for(const q of G.pls)if(!q.dead&&q.live)f(q)},plNear=(x,y,f)=>{let b=null,bd=1e9;plays(q=>{if(f&&!f(q))return;const d=HY(q.x-x,q.y-y);if(d<bd){bd=d;b=q}});return b},plD=(x,y)=>{const q=plNear(x,y);return q?HY(q.x-x,q.y-y):1e9};
 // 延迟补偿：玩家出手时，按他当时在屏幕上看到的位置来判断打没打中
-const HT=new Float64Array(32);let HN=0;
+let HT=new Float64Array(32);let HN=0;
 function withView(p,fn){if(!p.vt||G.t-p.vt<.03)return fn();let n=0;while(n<27&&HT[(HN-n)&31]>p.vt)n++;const k=(HN-n)&31,S=[];for(const v of G.us){if(v===p||v.dead||!v.hx)continue;const dx=v.x-p.x,dy=v.y-p.y;if(dx>1000||dx<-1000||dy>1000||dy<-1000)continue;const x=v.hx[k],y=v.hy[k];S.push(v,v.x-x,v.y-y);v.x=x;v.y=y}try{return fn()}finally{for(let i=0;i<S.length;i+=3){S[i].x+=S[i+1];S[i].y+=S[i+2]}}}
 
-const DIM={cell:[112,42],pink:[95,42],purple:[125,52],star:[72,62],gold:[140,66],lance:[146,42],carap:[134,60],amoeba:[78,70],helio:[62,60],rotifer:[122,50],copepod:[108,40],nauplius:[62,36],arrow:[176,20],jelly:[96,76],poly:[184,26],trilo:[122,72],lobster:[136,34],ammo:[104,84],fish:[128,40],squid:[150,38],euryp:[136,44],placo:[156,54]};
-const MDIM=[122,50];const GM={};for(const k in DIM)GM[k]=Math.sqrt(DIM[k][0]*DIM[k][1]);GM.arrow=74;GM.poly=84;GM.lobster=80;GM.euryp=86;GM.jelly=92;GM.helio=74;
+let DIM={cell:[112,42],pink:[95,42],purple:[125,52],star:[72,62],gold:[140,66],lance:[146,42],carap:[134,60],amoeba:[78,70],helio:[62,60],rotifer:[122,50],copepod:[108,40],nauplius:[62,36],arrow:[176,20],jelly:[96,76],poly:[184,26],trilo:[122,72],lobster:[136,34],ammo:[104,84],fish:[128,40],squid:[150,38],euryp:[136,44],placo:[156,54]};
+const MDIM=[122,50];let GM={};for(const k in DIM)GM[k]=Math.sqrt(DIM[k][0]*DIM[k][1]);GM.arrow=74;GM.poly=84;GM.lobster=80;GM.euryp=86;GM.jelly=92;GM.helio=74;
 // 同样的战斗力 = 同样的体型。l 为本图内等级（1～10），换图后重新从 1 开始，所以相对变小
 const sizeR=l=>Math.max(23,44+(l-1)*4.3);
 const lvl=u=>u.player?clamp(fullPower(u)-G.base,1,10):u.cp-G.base;
@@ -545,7 +545,7 @@ function move(u,dt){
   const r=HY(u.x,u.y);if(r>WORLD){const k=(r-WORLD)*(u.player?6:2.2)*dt/r;u.x-=u.x*k;u.y-=u.y*k}
   u.ph+=dt*(3+HY(u.vx,u.vy)*.03);
 }
-let SN=0;const slow=(u)=>u.player||u.run7||u.mv||u.dash>0||u.grab||u.by?1:u.far?8:2;
+let LOD=2;let SN=0;const slow=(u)=>u.player||u.run7||u.mv||u.dash>0||u.grab||u.by?1:u.far?8:LOD;
 function step(dt){SN++;const DT=dt;if(SN%16===0)for(const u of G.us)if(!u.player)u.far=plD(u.x,u.y)>1550;G.t+=dt;{const p=plNear(0,0,capped);if(p&&!G.lord){G.lcd=(G.lcd??2.5)-dt;if(G.lcd<=0)callLord(p)}else G.lcd=undefined}G.shake=Math.max(0,G.shake-dt*2.5);G.hurt=Math.max(0,G.hurt-dt*1.8);
  // 潮汐
  if(G.surgeT>0){G.surgeT-=dt;G.surge=Math.min(1,G.surge+dt*.4);if(G.surgeT<=0){G.tide=TIDE;emit('ebb')}}
@@ -680,7 +680,7 @@ function skStep(dt){const p=G.p;for(const v of G.us){if(v.mark&&(v.mark.t-=dt)<=
 // ===== 实战：27 个主动技能 + 60 个特殊能力 =====
 // 规则和画面分开：V 是画面接口，没有画面时（测试、以后的服务器）所有调用都是空操作
 const NOF=()=>({});let V27={arm:NOF,ball:NOF,begin:NOF,boomer:NOF,bubbles:NOF,charge:NOF,circle:NOF,coil:NOF,cracks:NOF,crest:NOF,cross:NOF,curl:NOF,dart:NOF,dome:NOF,dotfx:NOF,echo:NOF,fluke:NOF,ghost:NOF,hold:NOF,husk:NOF,impact:NOF,ink:NOF,jet:NOF,lance:NOF,legs:NOF,link:NOF,mini:NOF,motes:NOF,parry:NOF,plow:NOF,pool:NOF,puff:NOF,quills:NOF,rays:NOF,rope:NOF,saw:NOF,shards:NOF,shieldFront:NOF,shock:NOF,slashes:NOF,sp:NOF,spikes:NOF,spring:NOF,stab:NOF,steps:NOF,streak:NOF,suck:NOF,tail:NOF,thorns:NOF,use:NOF,vortex:NOF,wake:NOF,whips:NOF,zap:NOF},XD=[];
-const JOBS=[];                                   // 放出去以后自己运行的东西：漩涡、刺阵、小体、飞刺
+let JOBS=[];                                   // 放出去以后自己运行的东西：漩涡、刺阵、小体、飞刺
 const X27=f=>{};       // 这一帧要画的
 const job=g=>{if(JOBS.length<220)JOBS.push([g,CST||G.p])},later27=(t,f)=>job(function*(){let u=0;while(u<t)u+=yield;f()}());
 function*tw7(d,f){let u=0;while(u<d){u+=yield;f(Math.min(1,u/d))}}
@@ -823,8 +823,16 @@ function forecast(path,o){const q=[...path,o],n=q.length,G9=[3,9,18,27].find(x=>
 // 进来：玩家的操作（带编号）；出去：每个人附近的生物快照 + 事件。全部是字符串，和真网络一样
 const R1=v=>Math.round(v*10)/10,R2=v=>Math.round(v*100)/100;
 const BOTN=['阿杰','小鱼干','Mia','老王','Kevin','奶茶','Leo','可乐','阿May','Tom'];
-function createServer(send,onNext){
- const C=new Map();let bn=0,acc=0,tick=0,hid=0,sbT=0;
+const DIM0={...DIM},GM0={...GM};let CUR=null;
+function useRoom(m){if(CUR===m)return;if(CUR){const c=CUR;c.KIND=KIND;c.HN=HN;c.SN=SN;c.rxT=rxT;c.rxN=rxN;c.XD=XD}CUR=m;if(m){G=m.G;KIND=m.KIND;DIM=m.DIM;GM=m.GM;JOBS=m.JOBS;HT=m.HT;HN=m.HN;SN=m.SN;rxT=m.rxT;rxN=m.rxN;XD=m.XD}CST=null}
+function createServer(send,onNext){const ME={G:newG(),KIND:{},DIM:{...DIM0},GM:{...GM0},JOBS:[],HT:new Float64Array(32),HN:0,SN:0,rxT:0,rxN:0,XD:[]},api=createRoom(send,onNext);for(const k of Object.keys(api)){const d=Object.getOwnPropertyDescriptor(api,k);if(typeof d.value!=='function')continue;const f=d.value;api[k]=(a,b,c,e)=>{const p=CUR;useRoom(ME);try{return f(a,b,c,e)}finally{if(p!==ME)useRoom(p)}}}
+ return Object.defineProperties(api,{G:{get:()=>ME.G},t:{get:()=>ME.G.t}})}
+function balance(pn){const A=G.us.filter(u=>!u.player&&!u.dead&&!u.tmp&&u.kind!=='lord'),R=G.respawn,n={};let base=0;for(const k in KIND)if(KIND[k].n&&k!=='lord'){base+=KIND[k].n;n[k]=0}const want=Math.max(Math.min(20,base),base-pn);for(const u of A)if(u.kind in n)n[u.kind]++;for(const q of R)if(q.k in n)n[q.k]++;
+ const over=k=>n[k]-KIND[k].n*want/base;let d=A.length+R.length-want;const ks=Object.keys(n);
+ for(let c=0;d>0&&c<6;c++,d--){const k=ks.reduce((a,b)=>over(b)>over(a)?b:a),i=R.findIndex(q=>q.k===k);if(i>=0){R.splice(i,1);n[k]--;continue}const hid=u=>!u.dead&&!u.by&&!u.grab&&(u.far||plD(u.x,u.y)>760),u=A.find(u=>u.kind===k&&hid(u))||A.find(hid);if(!u)break;if(u.kind!==k){n[k]++;n[u.kind]--}u.dead=true;u.dt=9;u.eater=null;n[k]--}
+ for(let c=0;d<0&&c<6;c++,d++){const k=ks.reduce((a,b)=>over(b)<over(a)?b:a);R.push({k,t:rnd(.5,3)});n[k]++}}
+function createRoom(send,onNext){
+ const C=new Map();let bn=0,acc=Math.random()/30,tick=0,hid=0,sbT=0;
  const conn=slot=>C.get(slot);
  function open(map){reset(map);G.p=null;G.ev=[];hid=0;for(const f of G.food)f.id=++hid;for(const k in DIM)if(k[0]==='$')delete DIM[k]}
  // 进场：level 是本图内等级
@@ -886,11 +894,11 @@ let BUF=Buffer.allocUnsafe(65536);const i16=v=>v<-32767?-32767:v>32767?32767:Mat
   HN++;{const k=HN&31;HT[k]=G.t;for(const u of G.us){if(!u.hx){u.hx=new Float32Array(32).fill(u.x);u.hy=new Float32Array(32).fill(u.y)}u.hx[k]=u.x;u.hy[k]=u.y}}
   for(let i=G.food.length-1;i>=0&&G.food[i].id===undefined;i--){G.food[i].id=++hid}const nd=G.fdel.splice(0);
   if(nd.length)for(const c of C.values()){if(c.bot||!c.kf)continue;for(const d of nd)if(c.kf.delete(d[0]))(c.fd||(c.fd=[])).push([d[0]])}
-  if((sbT-=1/30)<=0){sbT=1;const row=c=>[c.slot,c.name,c.u.lv,c.u.kills||0,c.u.dead?1:0,Math.round(c.u.x),Math.round(c.u.y)],A=[...C.values()],T5=A.slice().sort((a,b)=>b.u.lv-a.u.lv||(b.u.kills||0)-(a.u.kills||0)).slice(0,5),T5r=T5.map(row);for(const c of A){if(c.bot||c.away)continue;const L=T5r.slice(),q=new Set(T5);if(!q.has(c)){L.push(row(c));q.add(c)}const N4=[];for(const o of A){if(o===c||o.u.dead)continue;const d=(o.u.x-c.u.x)**2+(o.u.y-c.u.y)**2;if(N4.length<4||d<N4[3][0]){N4.push([d,o]);N4.sort((a,b)=>a[0]-b[0]);N4.length>4&&N4.pop()}}for(const[,o]of N4)if(!q.has(o))L.push(row(o));c.sb=L}}
-  if(tick%2===0){for(const c of C.values())if(!c.bot&&!c.away)snapshot(c);evs.length=0}
+  if((sbT-=1/30)<=0){sbT=1;balance(C.size);const row=c=>[c.slot,c.name,c.u.lv,c.u.kills||0,c.u.dead?1:0,Math.round(c.u.x),Math.round(c.u.y)],A=[...C.values()],T5=A.slice().sort((a,b)=>b.u.lv-a.u.lv||(b.u.kills||0)-(a.u.kills||0)).slice(0,5),T5r=T5.map(row);for(const c of A){if(c.bot||c.away)continue;const L=T5r.slice(),q=new Set(T5);if(!q.has(c)){L.push(row(c));q.add(c)}const N4=[];for(const o of A){if(o===c||o.u.dead)continue;const d=(o.u.x-c.u.x)**2+(o.u.y-c.u.y)**2;if(N4.length<4||d<N4[3][0]){N4.push([d,o]);N4.sort((a,b)=>a[0]-b[0]);N4.length>4&&N4.pop()}}for(const[,o]of N4)if(!q.has(o))L.push(row(o));c.sb=L}}
+  if(tick%(LOD>5?4:LOD>3?3:2)===0){for(const c of C.values())if(!c.bot&&!c.away)snapshot(c);evs.length=0}
   // 倒下 3 秒后，从这张图的起点等级重来；模拟玩家过关后换一个新人进来
   for(const c of C.values()){const p=c.u;if(c.away)continue;if(p.dead&&(c.rt=(c.rt??3)-1/30)<=0){c.rt=undefined;const path=p.path.slice(0,(G.map-1)*3);leave(p);spawn(c,path,1);if(!c.bot){fill(c.u,path);hello(c,1)}}
    else if(p.up){p.inv=9;if(c.bot&&(c.rt=(c.rt??2)-1/30)<=0){c.rt=undefined;leave(p);botJoin(c.slot)}}}}
- return{msg,open,enter,drop,save,hot,dead,away,back,bots(n){for(let i=0;i<n;i++)botJoin(9000+i)},get size(){let n=0;for(const c of C.values())if(!c.bot)n++;return n},run(dt){acc+=dt;let n=0;while(acc>=1/30&&n++<4){acc-=1/30;if(C.size)one()}if(n>4)acc=0},get G(){return G},C,get t(){return G.t}}}
+ return{msg,open,enter,drop,save,hot,dead,away,back,bots(n){for(let i=0;i<n;i++)botJoin(9000+i)},get size(){let n=0;for(const c of C.values())if(!c.bot)n++;return n},run(dt){acc+=dt;let n=0;while(acc>=1/30&&n++<2){acc-=1/30;if(C.size)one()}if(acc>=1/30)acc=0},get G(){return G},C,get t(){return G.t}}}
 
-module.exports=createServer;
+module.exports=createServer;module.exports.lod=n=>{LOD=n};
