@@ -29,7 +29,7 @@ function makeArt(){art={
  star:cvs(200,200,(g,w)=>{g.translate(w/2,w/2);for(let i=0;i<22;i++){g.rotate(T2/22);const l=w*(i%2?.26:.48),G=g.createLinearGradient(0,0,l,0);G.addColorStop(0,'rgba(255,255,244,.95)');G.addColorStop(1,'rgba(255,240,190,0)');g.fillStyle=G;g.beginPath();g.moveTo(0,-4);g.lineTo(l,0);g.lineTo(0,4);g.fill()}}),
  drop:cvs(56,56,(g,w)=>{const G=g.createRadialGradient(w*.42,w*.42,2,w/2,w/2,w*.46);G.addColorStop(0,'#fff');G.addColorStop(.4,'rgba(255,255,255,.6)');G.addColorStop(1,'rgba(255,255,255,.12)');g.fillStyle=G;g.beginPath();g.arc(w/2,w/2,w*.44,0,T2);g.fill();g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=1.6;g.stroke()})}}
 // ---- 效果列表 ----
-const add=(l,draw,o={})=>{const f={t:0,l,draw,...o,pal:[col,hot,CK]};L.push(f);if(L.length>320)L.shift();return f};
+let fAt=[0,0,1];const add=(l,draw,o={})=>{const f={t:0,l,draw,...o,pal:[col,hot,CK]};L.push(f);if(L.length>320)L.shift();return f};
 const after=(d,f)=>add(d,()=>{},{end:f});
 const wave=(x,y,p=.5,r=.3)=>waves.push({x,y,t:0,p,r});
 function sparks(x,y,n,c,sp=170,a=null,sprd=T2,l=.5,sz=5){for(let i=0;i<n;i++){const h=a===null?rd(0,T2):a+rd(-.5,.5)*sprd,v=rd(.3,1)*sp,r=rd(.5,1.2)*sz,ll=l*rd(.6,1.3);add(ll,(k)=>{const d=v*ll*out(k),q=v*ll*out(Math.max(0,k-.12));rib([x+C(h)*q,y+S(h)*q,x+C(h)*(d+q)/2,y+S(h)*(d+q)/2,x+C(h)*d,y+S(h)*d],.4,r*.4,c,0,1-k);dot(x+C(h)*d,y+S(h)*d,r*(1.3-k),c,1-k)})}}
@@ -208,7 +208,7 @@ const LV={
   else if(k==='毒腺3')add(1,q=>{for(let i=0;i<5;i++)dot(at.x+C(i*2.4)*36*s,at.y+S(i*2.4)*30*s,32,[.72,.45,1],.4*(1-q))});
   else if(k==='电囊1')for(let j=0;j<5;j++)after(j*.05,()=>{const h=rd(0,T2);add(.15,q=>bolt(at.x+C(h)*110,at.y+S(h)*110,at.x+C(h)*30,at.y+S(h)*30,2,G2,1-q))});
   else if(k==='电囊2'||k==='光器3'){shock(x,y,170,k==='电囊2'?G2:[1,.95,.6],12);star(x,y,1.5,[1,.95,.6],.4)}
-  else if(k==='光器1'){flash=.8;shock(x,y,390,PALE,16,.5)}
+  else if(k==='光器1'){const me=!v||v.player;if(me||flash<=0){flash=me?.7:.4;fAt=[x,y,me]}shock(x,y,390,PALE,16,.5)}
   else if(k==='再生泡2'){const h=rd(0,T2);add(.7,q=>dot(at.x+C(h)*(80-50*q),at.y+S(h)*(70-44*q),9,GRN,S(q*PI)))}
   else if(k==='再生泡4')add(1,q=>{for(let i=0;i<3;i++)ring(at.x,at.y,40+130*((q*1.5+i/3)%1),5*(1-q),GRN,1-q)});
   else if(k==='甲片4')add(2,q=>plates(at.x,at.y,90*s+20,9,Math.min(1,(1-q)*4),t*2,.9))},
@@ -220,6 +220,6 @@ const LV={
    if(k==='光器4')dot(x,y,r*2,[1,.92,.6],(G.map>6?.05:.16)+.03*S(t*2))}
   if(p.wd>0&&S0.has('透明膜4'))spr('$xbub',x,y,t*.2,r/38,r/40,{a:.8,tint:SEA});if(p.hd7>0){const q=Math.min(1,p.hd7*3);plates(x,y,r,11,q,t*.4,.95)}
   if(p.b9>0||p.bk>0||p.b7>0||p.b8){const c=p.bk>0?RED:SEA,h=p.a;for(let i=0;i<6;i++){const o=(i-2.5)*r*.24,q=(t*3+i*.27)%1,f=d=>[x+C(h)*d-S(h)*o,y+S(h)*d+C(h)*o];rib([...f(10-q*190),...f(-50-q*190)],.5,3.2,c,0,.7)}}},
- frame(dt,under,c,vh){LV.live=1;ROT=0;if(under){t+=dt;for(const q of L)q.t+=dt}for(let i=L.length-1;i>=0;i--){const q=L[i];if(!q||!!q.under!==under)continue;const k=Math.min(1,q.t/q.l);if(LV.live&&q.pal)[col,hot,CK]=q.pal;q.draw(k,0);if(k>=1){const j=L.indexOf(q);if(j>=0)L.splice(j,1);q.end&&q.end()}}if(!under){for(const[f,o]of XD){LV.use(o);f()}if(G.p)LV.use(G.p);flash=Math.max(0,flash-dt*2);flush();if(flash>0)R.dot(c[0],c[1],vh*1.3,PALE,flash*.5)}else flush()},
+ frame(dt,under,c,vh){LV.live=1;ROT=0;if(under){t+=dt;flash=Math.max(0,flash-dt*2);for(const q of L)q.t+=dt}for(let i=L.length-1;i>=0;i--){const q=L[i];if(!q||!!q.under!==under)continue;const k=Math.min(1,q.t/q.l);if(LV.live&&q.pal)[col,hot,CK]=q.pal;q.draw(k,0);if(k>=1){const j=L.indexOf(q);if(j>=0)L.splice(j,1);q.end&&q.end()}}if(!under){for(const[f,o]of XD){LV.use(o);f()}if(G.p)LV.use(G.p);flush();if(flash>0)R.dot(fAt[0],fAt[1],vh*(fAt[2]?.8:.45),PALE,flash*.5)}else flush()},
  clear(){L.length=0;flash=0},art(){if(!art)makeArt();let ok=true;for(const k in art)ok=R.put('$x'+k,art[k])&&ok;return ok}};
 return{live:LV,open,load,frame,K,SPX,get E(){return E},get M(){return M}}})();

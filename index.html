@@ -50,10 +50,10 @@ canvas{display:block}#gl,#ov{position:absolute;inset:0;width:100%;height:100%}#o
 <button class="veil" id="end" hidden><div><span id="score"></span><small id="last"></small></div></button></div>
 <script>
 // 强制更新：绕过缓存问一次最新版本号，不一样就换新版。只在没开打时换，不会打断游戏
-{const V='19f8e425d6',ask=async()=>{try{const v=(await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json()).v;if(!v||v===V)return;
+{const V='755c774233',ask=async()=>{try{const v=(await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json()).v;if(!v||v===V)return;
  const s=window.__game?.state;if(s&&s!=='menu'&&s!=='end')return;
  const q=new URLSearchParams(location.search);if(q.get('v')===v&&sessionStorage.getItem('evo.try')===v)return;sessionStorage.setItem('evo.try',v);q.set('v',v);location.replace(location.pathname+'?'+q)}catch{}};
 ask();addEventListener('visibilitychange',()=>{if(!document.hidden)ask()});addEventListener('pageshow',e=>{if(e.persisted)ask()});setInterval(ask,60000)}
 </script>
-<script src="atlas.js?v=19f8e425d6"></script><script src="skills.js?v=19f8e425d6"></script><script src="render.js?v=19f8e425d6"></script><script src="tree.js?v=19f8e425d6"></script><script src="passives.js?v=19f8e425d6"></script><script src="tex.js?v=19f8e425d6"></script><script src="morph.js?v=19f8e425d6"></script><script src="skilldata.js?v=19f8e425d6"></script><script src="rules2.js?v=19f8e425d6"></script><script src="sim.js?v=19f8e425d6"></script><script src="skillsim.js?v=19f8e425d6"></script><script src="skill27.js?v=19f8e425d6"></script><script src="l10n27.js?v=19f8e425d6"></script><script src="names27.js?v=19f8e425d6"></script><script src="fx.js?v=19f8e425d6"></script><script src="skillfx.js?v=19f8e425d6"></script><script src="game.js?v=19f8e425d6"></script>
+<script src="atlas.js?v=755c774233"></script><script src="skills.js?v=755c774233"></script><script src="render.js?v=755c774233"></script><script src="tree.js?v=755c774233"></script><script src="passives.js?v=755c774233"></script><script src="tex.js?v=755c774233"></script><script src="morph.js?v=755c774233"></script><script src="skilldata.js?v=755c774233"></script><script src="rules2.js?v=755c774233"></script><script src="sim.js?v=755c774233"></script><script src="skillsim.js?v=755c774233"></script><script src="skill27.js?v=755c774233"></script><script src="l10n27.js?v=755c774233"></script><script src="names27.js?v=755c774233"></script><script src="fx.js?v=755c774233"></script><script src="skillfx.js?v=755c774233"></script><script src="game.js?v=755c774233"></script>
 </body></html>
