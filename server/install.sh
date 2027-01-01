@@ -33,7 +33,7 @@ Wants=network-online.target
 [Service]
 User=evo
 WorkingDirectory=$APP/server
-Environment=PORT=8080 HOST=127.0.0.1 DATA=$DATA WEB=$APP ROOM=50 MAX=200 BOTS=3
+Environment=PORT=8080 HOST=127.0.0.1 DATA=$DATA WEB=$APP ROOM=50 MAX=200
 ExecStart=/usr/local/bin/node --max-semi-space-size=4 --max-old-space-size=384 index.js
 Restart=always
 RestartSec=2

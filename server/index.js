@@ -1,7 +1,7 @@
 // 联机服务器：网页 + WebSocket + 房间。只用 Node.js 自带功能。启动：PORT=8080 node index.js
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const PORT=+process.env.PORT||8080,WEB=process.env.WEB||path.join(__dirname,'web'),MAXP=+process.env.ROOM||50,BOTS=+process.env.BOTS||0,DELAY=+process.env.DELAY||0,MAXC=+process.env.MAX||250,PERIP=+process.env.PERIP||30,HOST=process.env.HOST||'0.0.0.0';
+const PORT=+process.env.PORT||8080,WEB=process.env.WEB||path.join(__dirname,'web'),MAXP=+process.env.ROOM||50,BOTS=+process.env.TESTBOTS||0,DELAY=+process.env.DELAY||0,MAXC=+process.env.MAX||250,PERIP=+process.env.PERIP||30,HOST=process.env.HOST||'0.0.0.0';
 const src=fs.readFileSync(path.join(__dirname,'room.js'),'utf8');
 const newRoom=()=>{const m={exports:{}};new Function('module','exports','require',src)(m,m.exports,require);return m.exports}; // 每个房间一份独立的规则
 const store=require('./store.js')(process.env.DATA||path.join(__dirname,'data'));
@@ -16,12 +16,14 @@ const info=a=>JSON.stringify(a?{k:'me',map:a.map,lv:a.me.lv||a.map*10-9}:{k:'me'
 function done(h){let a=null;try{a=keep(h)}finally{out(h)}for(const c of conns.values())if(c.key===h.key&&!c.ch)c.send(info(a))}
 // 退出：刚挨过打就多留 5 秒，期间被吃掉按死亡算；否则马上离场
 function quit(c){const h=c.ch;if(!h)return;c.ch=null;h.conn=null;if(h.room.s.hot(h.slot)){h.away=5;h.room.s.away(h.slot,true);c.send(info(h.room.s.save(h.slot)))}else done(h)}
+const clean=n=>String(n||'?').replace(/[\u0000-\u001f<>]/g,'').slice(0,12)||'?';
 function onMsg(c,str){let m;try{m=JSON.parse(str)}catch{return}if(!m||typeof m!=='object')return;
  if(m.k==='ping')c.send(JSON.stringify({k:'pong',t:m.t,n:conns.size}));
- else if(m.k==='auth'){if(c.key||typeof m.id!=='string'||!/^[0-9a-f]{40}$/.test(m.id))return;c.key=store.key(m.id);c.name=String(m.name||'?').replace(/[\u0000-\u001f<>]/g,'').slice(0,12)||'?';const h=chars.get(c.key);c.send(info(h?h.room.s.save(h.slot):store.get(c.key)))}
+ else if(m.k==='auth'){if(c.key||typeof m.id!=='string'||!/^[0-9a-f]{40}$/.test(m.id))return;c.key=store.key(m.id);c.name=clean(m.name);const h=chars.get(c.key);c.send(info(h?h.room.s.save(h.slot):store.get(c.key)))}
  else if(m.k==='join'){if(!c.key||c.ch)return;let h=chars.get(c.key);if(h&&!h.conn&&h.room.s.dead(h.slot)){done(h);h=null}
   if(h){if(h.conn){h.conn.ch=null;h.conn.send('{"k":"out"}')}h.conn=c;c.ch=h;h.away=0;h.room.s.back(h.slot)}else{h={key:c.key,name:c.name,conn:c};c.ch=h;place(h,store.get(c.key))}}
  else if(m.k==='leave')quit(c);
+ else if(m.k==='name'){if(c.key&&!c.ch)c.name=clean(m.name)}
  // 新游戏：清掉在线进度，从第 1 图 1 级重来
  else if(m.k==='new'){if(!c.key||c.ch)return;const h=chars.get(c.key);if(h){if(h.conn){h.conn.ch=null;h.conn.send('{"k":"out"}')}out(h)}store.del(c.key);c.send(info(null))}
  else if(c.ch)try{c.ch.room.s.msg(c.ch.slot,str)}catch(e){console.error('消息出错',e.message)}}
