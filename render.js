@@ -24,10 +24,13 @@ void main(){vec2 w=(uv-.5)*view*vec2(1,-1)+cam*.45;vec2 q=w*.0016;
  c=mix(c,c*1.25+vec3(.0,.02,.035),surge);
  o=vec4(c,1);}`);
 // 精灵
-const pSp=prog(`layout(location=0) in vec2 g;layout(location=1) in vec4 i0;layout(location=2) in vec4 i1;layout(location=3) in vec4 i2;layout(location=4) in vec4 i3;
+const pSp=prog(`layout(location=0) in vec2 g;layout(location=1) in vec4 i0;layout(location=2) in vec4 i1;layout(location=3) in vec4 i2;layout(location=4) in vec4 i3;layout(location=5) in vec4 i4;
 uniform vec2 cam,view;out vec2 vuv;out vec2 q;out vec4 tint;out float fl;out float dotk;
 void main(){float x=(g.x*2.-1.)*i0.z,y=(g.y*2.-1.)*i0.w;
- float k=1.-g.x;float w=k*sqrt(k);y+=sin(i1.z-k*3.2)*i1.y*w*i0.z;x+=(1.-cos(i1.y*w*2.))*i0.z*.3;
+ float k=1.-g.x;float w=k*sqrt(k); if(i4.x>0.){ // i4：弯多大、几个波、转弯、头部晃动比例。从头往后一节一节接过去，身体不会被拉长
+  vec2 h=vec2(i0.z,0);float n=12.,d=k/n,f=0.;for(float j=0.;j<n;j++){float u=(j+.5)*d;f=i4.x*(i4.w+(1.-i4.w)*u)*sin(i1.z-i4.y*u)+i4.z*u;h-=vec2(cos(f),sin(f))*d*2.*i0.z;}
+  f=i4.x*(i4.w+(1.-i4.w)*k)*sin(i1.z-i4.y*k)+i4.z*k;x=h.x-sin(f)*y;y=h.y+cos(f)*y;
+ }else{y+=sin(i1.z-k*3.2)*i1.y*w*i0.z;x+=(1.-cos(i1.y*w*2.))*i0.z*.3;}
  float c=cos(i1.x),s=sin(i1.x);vec2 p=vec2(x*c-y*s,x*s+y*c)+i0.xy-cam;
  gl_Position=vec4(p/view*vec2(2,-2),0,1);vuv=i2.xy+g*i2.zw;q=g*2.-1.;tint=i3;fl=i1.w;dotk=i2.z==0.?1.:0.;}`,
 `in vec2 vuv;in vec2 q;in vec4 tint;in float fl;in float dotk;out vec4 o;uniform sampler2D tex;uniform float t;
@@ -54,13 +57,13 @@ void main(){vec2 d=uv-.5;float r=dot(d,d);vec2 ca=d*(r*.007+punch*.010);vec2 asp
  float g=fract(sin(dot(uv*res+fract(t)*91.,vec2(12.9898,78.233)))*43758.5453);c+=(g-.5)*.016;c*=1.-fade;o=vec4(c,1);}`);
 
 // 网格
-const GX=14,GY=2,gv=[];
+const GX=18,GY=2,gv=[];
 for(let x=0;x<GX;x++)for(let y=0;y<GY;y++){const a=x/GX,b=(x+1)/GX,c=y/GY,d=(y+1)/GY;gv.push(a,c,b,c,a,d,a,d,b,c,b,d)}
 const vaoS=gl.createVertexArray();gl.bindVertexArray(vaoS);
 let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(gv),gl.STATIC_DRAW);
 gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
-const MAXS=1500,F=16,sd=new Float32Array(MAXS*F),sb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,sb);gl.bufferData(gl.ARRAY_BUFFER,sd.byteLength,gl.DYNAMIC_DRAW);
-for(let i=0;i<4;i++){gl.enableVertexAttribArray(i+1);gl.vertexAttribPointer(i+1,4,gl.FLOAT,false,64,i*16);gl.vertexAttribDivisor(i+1,1)}
+const MAXS=1500,F=20,sd=new Float32Array(MAXS*F),sb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,sb);gl.bufferData(gl.ARRAY_BUFFER,sd.byteLength,gl.DYNAMIC_DRAW);
+for(let i=0;i<5;i++){gl.enableVertexAttribArray(i+1);gl.vertexAttribPointer(i+1,4,gl.FLOAT,false,80,i*16);gl.vertexAttribDivisor(i+1,1)}
 const vaoR=gl.createVertexArray();gl.bindVertexArray(vaoR);
 const MAXR=30000,rd=new Float32Array(MAXR*7),rb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,rb);gl.bufferData(gl.ARRAY_BUFFER,rd.byteLength,gl.DYNAMIC_DRAW);
 gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.FLOAT,false,28,12);
@@ -95,9 +98,10 @@ function begin(c,v,t,surge){if(dirty){gl.bindTexture(gl.TEXTURE_2D,tex);gl.gener
   gl.useProgram(pBg.p);gl.bindVertexArray(vaoF);gl.uniform2f(pBg.u.cam,...c);gl.uniform2f(pBg.u.view,...v);gl.uniform1f(pBg.u.t,T);gl.uniform1f(pBg.u.surge,surge);gl.uniform1f(pBg.u.shaft,sea.shaft||0);gl.uniform3fv(pBg.u.c0,sea.c0);gl.uniform3fv(pBg.u.c1,sea.c1);gl.uniform3fv(pBg.u.c2,sea.c2);gl.uniform3fv(pBg.u.c3,sea.c3);gl.uniform1f(pBg.u.seed,sea.seed||0);gl.drawArrays(gl.TRIANGLES,0,3);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)}
 // 画一个精灵：中心、角度、x/y 缩放
-function spr(n,x,y,rot,sx,sy,o={}){if(mode!==1||ns>=MAXS){flush();mode=1}const m=SPR[n],i=ns++*F,c=o.tint||[1,1,1];
-  sd.set([x,y,m[2]/2*sx,m[3]/2*sy,rot,o.amp||0,o.ph||0,o.flash||0,m[0]/ATLAS_W,m[1]/TEXH,m[2]/ATLAS_W,m[3]/TEXH,c[0],c[1],c[2],o.a??1],i)}
-function dot(x,y,r,c,a){if(mode!==1||ns>=MAXS){flush();mode=1}sd.set([x,y,r,r,0,0,0,0,0,0,0,0,c[0],c[1],c[2],a],ns++*F)}
+const E0=[0,0,0,0];
+function spr(n,x,y,rot,sx,sy,o={}){if(mode!==1||ns>=MAXS){flush();mode=1}const m=SPR[n],i=ns++*F,c=o.tint||[1,1,1],e=o.eel||E0;
+  sd.set([x,y,m[2]/2*sx,m[3]/2*sy,rot,o.amp||0,o.ph||0,o.flash||0,m[0]/ATLAS_W,m[1]/TEXH,m[2]/ATLAS_W,m[3]/TEXH,c[0],c[1],c[2],o.a??1,e[0],e[1],e[2],e[3]],i)}
+function dot(x,y,r,c,a){if(mode!==1||ns>=MAXS){flush();mode=1}sd.set([x,y,r,r,0,0,0,0,0,0,0,0,c[0],c[1],c[2],a,0,0,0,0],ns++*F)}
 function rib(p,w0,w1,c,a0,a1){const n=p.length>>1;if(mode!==2||nr+n*6>MAXR){flush();mode=2}
   let lx,ly,rx,ry,la;for(let i=0;i<n;i++){const j=Math.min(i,n-2)*2;let dx=p[j+2]-p[j],dy=p[j+3]-p[j+1];const l=Math.hypot(dx,dy)||1,k=i/(n-1),w=w0+(w1-w0)*k,al=a0+(a1-a0)*k;dx*=w/l;dy*=w/l;
     const x=p[i*2],y=p[i*2+1],ax=x-dy,ay=y+dx,bx=x+dy,by=y-dx;
