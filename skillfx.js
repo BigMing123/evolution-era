@@ -29,7 +29,7 @@ function makeArt(){art={
  star:cvs(200,200,(g,w)=>{g.translate(w/2,w/2);for(let i=0;i<22;i++){g.rotate(T2/22);const l=w*(i%2?.26:.48),G=g.createLinearGradient(0,0,l,0);G.addColorStop(0,'rgba(255,255,244,.95)');G.addColorStop(1,'rgba(255,240,190,0)');g.fillStyle=G;g.beginPath();g.moveTo(0,-4);g.lineTo(l,0);g.lineTo(0,4);g.fill()}}),
  drop:cvs(56,56,(g,w)=>{const G=g.createRadialGradient(w*.42,w*.42,2,w/2,w/2,w*.46);G.addColorStop(0,'#fff');G.addColorStop(.4,'rgba(255,255,255,.6)');G.addColorStop(1,'rgba(255,255,255,.12)');g.fillStyle=G;g.beginPath();g.arc(w/2,w/2,w*.44,0,T2);g.fill();g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=1.6;g.stroke()})}}
 // ---- 效果列表 ----
-let fAt=[0,0,1];const add=(l,draw,o={})=>{const f={t:0,l,draw,...o,pal:[col,hot,CK]};L.push(f);if(L.length>320)L.shift();return f};
+let fAt=[0,0,1];const add=(l,draw,o={})=>{const f={t:0,l,draw,...o,pal:[col,hot,CK]};L.push(f);if(L.length>1400)L.shift();return f};
 const after=(d,f)=>add(d,()=>{},{end:f});
 const wave=(x,y,p=.5,r=.3)=>waves.push({x,y,t:0,p,r});
 function sparks(x,y,n,c,sp=170,a=null,sprd=T2,l=.5,sz=5){for(let i=0;i<n;i++){const h=a===null?rd(0,T2):a+rd(-.5,.5)*sprd,v=rd(.3,1)*sp,r=rd(.5,1.2)*sz,ll=l*rd(.6,1.3);add(ll,(k)=>{const d=v*ll*out(k),q=v*ll*out(Math.max(0,k-.12));rib([x+C(h)*q,y+S(h)*q,x+C(h)*(d+q)/2,y+S(h)*(d+q)/2,x+C(h)*d,y+S(h)*d],.4,r*.4,c,0,1-k);dot(x+C(h)*d,y+S(h)*d,r*(1.3-k),c,1-k)})}}
@@ -222,4 +222,190 @@ const LV={
   if(p.b9>0||p.bk>0||p.b7>0||p.b8){const c=p.bk>0?RED:SEA,h=p.a;for(let i=0;i<6;i++){const o=(i-2.5)*r*.24,q=(t*3+i*.27)%1,f=d=>[x+C(h)*d-S(h)*o,y+S(h)*d+C(h)*o];rib([...f(10-q*190),...f(-50-q*190)],.5,3.2,c,0,.7)}}},
  frame(dt,under,c,vh){LV.live=1;ROT=0;if(under){t+=dt;flash=Math.max(0,flash-dt*2);for(const q of L)q.t+=dt}for(let i=L.length-1;i>=0;i--){const q=L[i];if(!q||!!q.under!==under)continue;const k=Math.min(1,q.t/q.l);if(LV.live&&q.pal)[col,hot,CK]=q.pal;q.draw(k,0);if(k>=1){const j=L.indexOf(q);if(j>=0)L.splice(j,1);q.end&&q.end()}}if(!under){for(const[f,o]of XD){LV.use(o);f()}if(G.p)LV.use(G.p);flush();if(flash>0)R.dot(fAt[0],fAt[1],vh*(fAt[2]?.8:.45),PALE,flash*.5)}else flush()},
  clear(){L.length=0;flash=0},art(){if(!art)makeArt();let ok=true;for(const k in art)ok=R.put('$x'+k,art[k])&&ok;return ok}};
+// ===== 60 个特殊能力的新特效。自己的画全套；别人的自动简化：预先画好的图、限量、同一处合并 =====
+const FIRE=[1,.56,.2],VIO=[.66,.48,1],ICE=[.5,.86,1],WHT=[1,1,1],BLD=[1,.16,.2],AQU=[.42,.72,1],HNY=[1,.72,.2],PUR7=[.72,.45,1],PNK=[1,.58,.9],ACD=[.68,1,.14],POI=[.4,1,.3],GLD=[1,.84,.36],WND=[.5,.95,1],SHD=[.5,.34,.85];
+function art2(){
+ art.bone=cvs(150,54,(g,w,h)=>{const m=h/2,G=g.createLinearGradient(0,0,w,0);G.addColorStop(0,'#b5622a');G.addColorStop(.45,'#ffd79a');G.addColorStop(1,'#fffdf0');g.fillStyle=G;g.beginPath();g.moveTo(4,m-6);g.lineTo(24,m-19);g.lineTo(52,m-15);g.lineTo(w-3,m);g.lineTo(58,m+13);g.lineTo(34,m+21);g.lineTo(18,m+7);g.closePath();g.fill();g.fillStyle='rgba(120,58,22,.45)';g.beginPath();g.moveTo(18,m+7);g.lineTo(60,m+1);g.lineTo(w-3,m);g.lineTo(58,m+13);g.lineTo(34,m+21);g.fill();g.strokeStyle='rgba(255,250,225,.95)';g.lineWidth=2;g.beginPath();g.moveTo(24,m-19);g.lineTo(52,m-15);g.lineTo(w-4,m);g.stroke()});
+ art.ice=cvs(150,58,(g,w,h)=>{g.scale(150/190,58/74);w=190;h=74;const m=h/2,G=g.createLinearGradient(0,0,w,0);G.addColorStop(0,'rgba(18,70,130,.35)');G.addColorStop(.55,'rgba(46,132,196,.62)');G.addColorStop(1,'rgba(150,224,250,.95)');g.fillStyle=G;g.beginPath();g.moveTo(4,m);g.lineTo(26,5);g.lineTo(118,9);g.lineTo(w-3,m);g.lineTo(104,h-7);g.lineTo(22,h-9);g.closePath();g.fill();g.fillStyle='rgba(150,220,248,.34)';g.beginPath();g.moveTo(26,5);g.lineTo(118,9);g.lineTo(w-3,m);g.lineTo(62,m-9);g.fill();g.fillStyle='rgba(12,52,110,.5)';g.beginPath();g.moveTo(4,m);g.lineTo(62,m-9);g.lineTo(78,h-8);g.lineTo(22,h-9);g.fill();g.strokeStyle='rgba(176,232,250,.9)';g.lineWidth=2.6;g.lineJoin='round';g.beginPath();g.moveTo(4,m);g.lineTo(26,5);g.lineTo(118,9);g.lineTo(w-3,m);g.lineTo(104,h-7);g.lineTo(22,h-9);g.closePath();g.stroke()});
+ art.flake=cvs(280,280,(g,w)=>{g.translate(w/2,w/2);g.lineCap='round';for(let i=0;i<6;i++){g.rotate(T2/6);const b=(x,y,l,a,d)=>{const X=x+C(a)*l,Y=y+S(a)*l;g.lineWidth=.9+d*1.5;g.strokeStyle=`rgba(${190+d*18},245,255,${.5+d*.14})`;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();if(d)for(const q of[.38,.6,.8])for(const s of[-1,1])b(lp(x,X,q),lp(y,Y,q),l*.36*(1.15-q*.5),a+s*1.05,d-1)};b(0,0,w*.47,0,3)}});
+ art.crack=cvs(240,240,(g,w)=>{g.translate(w/2,w/2);g.lineCap='round';for(let i=0;i<13;i++){let a=i*T2/13+rd(-.2,.2),x=0,y=0;for(let j=0;j<8;j++){a+=rd(-.5,.5);const X=x+C(a)*w*.06,Y=y+S(a)*w*.06;g.lineWidth=5*(1-j/8)+.8;g.strokeStyle=`rgba(255,255,255,${1-j/10})`;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();x=X;y=Y}}});
+ // 一滴：血、毒、黏液都用它染色
+ art.glob=cvs(90,60,(g,w,h)=>{const G=g.createRadialGradient(w*.66,h*.42,2,w*.6,h/2,w*.42);G.addColorStop(0,'#fff');G.addColorStop(.3,'rgba(255,255,255,.85)');G.addColorStop(1,'rgba(190,190,190,.5)');g.fillStyle=G;g.beginPath();g.moveTo(3,h/2);g.quadraticCurveTo(w*.5,h*.1,w*.74,h*.14);g.arc(w*.7,h/2,h*.36,-1.4,1.4);g.quadraticCurveTo(w*.5,h*.9,3,h/2);g.fill()});
+ // 通用爆点：中间亮、一圈尖芒，用颜色区分
+ art.boom=cvs(240,240,(g,w)=>{const m=w/2,G=g.createRadialGradient(m,m,3,m,m,m*.97);G.addColorStop(0,'rgba(255,255,255,1)');G.addColorStop(.18,'rgba(255,255,255,.8)');G.addColorStop(.5,'rgba(255,255,255,.3)');G.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=G;g.fillRect(0,0,w,w);g.translate(m,m);for(let i=0;i<14;i++){g.save();g.rotate(i*T2/14+(i%3)*.09);const r=m*(.98-.16*(i%3));g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.moveTo(m*.3,-5);g.lineTo(r,0);g.lineTo(m*.3,5);g.fill();g.restore()}});
+ const I=art.ice;art.gem=cvs(200,200,(g,w)=>{g.translate(w/2,w/2);for(let i=0;i<9;i++){g.save();g.rotate(i*T2/9+(i%2)*.12);g.globalAlpha=.8;const z=(.5+.13*((i*7)%3))*.97;g.drawImage(I,20,-29*z,150*z*.72,58*z);g.restore()}});
+ art.frag=cvs(260,260,(g,w)=>{g.translate(w/2,w/2);for(let i=0;i<16;i++){g.save();g.rotate(i*2.4);const z=.16+.07*(i%4);g.globalAlpha=.9;g.drawImage(I,30+((i*37)%65),-29*z,150*z,58*z);g.restore()}})}
+const glow=(x,y,r,c,l,a=1)=>add(l,k=>{dot(x,y,r*(1-k*.5),c,.62*a*(1-k)**1.4);dot(x,y,r*.3*(1-k),WHT,.7*a*(1-k))});
+function chips(x,y,n,spn,d0,d1,sz,c,l=.5,a=null,sp=T2,o={}){for(let i=0;i<n;i++){const h=a===null?i*T2/n+rd(-.18,.18):a+rd(-.5,.5)*sp,d=rd(d0,d1),z=rd(.65,1.15)*sz,w=o.spin??rd(-7,7),ll=l*rd(.8,1.25);add(ll,k=>{const q=out(k),b=d*q,f=d*out(Math.max(0,k-.2));rib([x+C(h)*f,y+S(h)*f,x+C(h)*(f+b)/2,y+S(h)*(f+b)/2,x+C(h)*b,y+S(h)*b],.5,17*z*(1-k),c,0,.8*(1-k));spr(spn,x+C(h)*b,y+S(h)*b,h+w*k*k,z,z,{a:1-k**4,tint:o.tint})})}}
+function fat(x,y,r,c,w=18,l=.5){add(l,k=>{const q=r*out(k);ring(x,y,q,w*(1-k)+1,c,1-k);ring(x,y,q*.86,w*.45*(1-k)+.8,WHT,.9*(1-k)**1.5);dot(x,y,q*.9,c,.2*(1-k)**2)})}
+function arc2(a,b,l,w=7,c=VIO){let sd=-9,P=null,F=[];add(l,k=>{if(!P||t-sd>.045){sd=t;const n=9,d=hyp(b.x-a.x,b.y-a.y)||1;P=[];F=[];for(let i=0;i<=n;i++){const o=i&&i<n?rd(-1,1)*Math.min(38,d*.15):0;P.push(i/n,o)}for(let j=0;j<2;j++)F.push([1+(rd(1,n-1)|0),rd(-1.2,1.2),rd(26,64)])}const dx=b.x-a.x,dy=b.y-a.y,d=hyp(dx,dy)||1,p=[];for(let i=0;i<P.length;i+=2)p.push(a.x+dx*P[i]-dy/d*P[i+1],a.y+dy*P[i]+dx/d*P[i+1]);const al=k<.15?1:(1-k)**.7,h0=Math.atan2(dy,dx);rib(p,w*4,w*4,c,.3*al);rib(p,w*1.9,w*1.9,c,al);rib(p,w*.8,w*.8,WHT,al);for(const[i,o,m]of F){const x=p[i*2],y=p[i*2+1],h=h0+o;rib([x,y,x+C(h)*m*.5+rd(-6,6),y+S(h)*m*.5+rd(-6,6),x+C(h)*m,y+S(h)*m],w,.6,c,al,0)}})}
+// ---- 画多少 ----
+const FXQ={cap:260,v:0};let CU=null;const mine7=()=>CU===G.p||CU===null,room7=()=>mine7()||L.length<FXQ.cap;
+// 同一小块地方，0.2 秒内只炸一次：几个人打中同一处，合成一个
+const CELL=new Map(),cell=(x,y)=>{const k=(x/110|0)*9973+(y/110|0),q=CELL.get(k)??-9;if(t-q<.2&&t>=q)return true;CELL.set(k,t);return false};
+// 字：处决、双倍、过载……交给伤害数字那一层去画
+const say=(x,y,zh,en,c)=>{if(mine7())LV.text?.(x,y,zh,en,c)};
+// ---- 通用的爆点：自己 = 闪光 + 粗环 + 一把实体碎片 + 火花；别人 = 一张图 + 一个环 ----
+function blast(x,y,c,o={}){const r=(o.r||130)*1.32;if(mine7()){const n=CU?.sp7?.size||1,z=1+.1*(n-1);glow(x,y,r*1.1*z,c,.34);star(x,y,r/135*z,mixc(c,WHT,.45),.28);fat(x,y,r*z,c,r*.12,.6);if(o.m)chips(x,y,o.n||10,'$x'+o.m,r*.7,r*1.6*z,(o.s||.4)*1.32,c,.66,o.a??null,o.sp??T2,{tint:o.tint,spin:o.spin});sparks(x,y,10,mixc(c,WHT,.3),360,null,T2,.55,8)}
+ else if(!cell(x,y)){const h=rd(0,6),z=r/110;add(.34,k=>{const q=z*(.45+.65*out(k));spr('$xboom',x,y,h,q,q,{a:.9*(1-k)**1.2,tint:c});ring(x,y,r*.95*out(k),8*(1-k)+1,c,.8*(1-k))});if(o.m&&!o.nomote){const a=rd(0,6);add(.4,k=>{for(let i=0;i<3;i++){const b=a+i*T2/3,d=r*(.3+out(k));spr('$x'+o.m,x+C(b)*d,y+S(b)*d,b,(o.s||.4)*1.1,(o.s||.4)*1.1,{a:1-k*k,tint:o.tint})}})}}}
+const slashes3=(x,y,a,n,len,w,c,gap=26)=>{for(let i=0;i<n;i++){const o=(i-(n-1)/2)*gap;add(.38+.02*i,k=>{const q=out(Math.min(1,k*3)),h=a+1.15,X=x+C(a)*o*.6-S(a)*o,Y=y+S(a)*o*.6+C(a)*o;taper([X-C(h)*len*q,Y-S(h)*len*q,X-C(h)*len*.3*q+C(a)*10,Y-S(h)*len*.3*q+S(a)*10,X+C(h)*len*q,Y+S(h)*len*q],w*(1-k*k),c,1-k*k);taper([X-C(h)*len*.9*q,Y-S(h)*len*.9*q,X,Y,X+C(h)*len*.9*q,Y+S(h)*len*.9*q],w*.35*(1-k),WHT,1-k)})}};
+const stream=(f,to,n,c,sz=10)=>{for(let i=0;i<n;i++){const x=f.x+rd(-30,30),y=f.y+rd(-30,30),b=rd(-90,90);after(i*.03,()=>add(.5,k=>{const q=k*k,h=ang({x,y},to),P=u=>{const s=S(u**.5*PI)*b;return[lp(x,to.x,u)-S(h)*s,lp(y,to.y,u)+C(h)*s]},a=P(q),z=P(Math.max(0,q-.1));rib([...z,...a],.5,sz*.9,c,0,.9);dot(a[0],a[1],sz*1.6,c,.8);dot(a[0],a[1],sz*.6,WHT,.9)}))}};
+const clock7=(u,c,f)=>add(.75,k=>{const r=78*(u.s||1)+34;rib(arcP(u.x,u.y,r,-1.57,-1.57+T2*f*out(k),36),7,7,c,1-k*.7);rib([u.x,u.y,u.x+C(-1.57+T2*f*out(k))*r*.7,u.y+S(-1.57+T2*f*out(k))*r*.7],1,5,WHT,.8*(1-k))});
+const bodyR=u=>dim(u)[0]+16;
+// ---- 每个效果打中时的样子。me = 是不是自己放的 ----
+const HIT7={
+尖刺0:(p,v,a,x,y,me)=>{blast(x,y,BONE,{m:'spike',n:5,s:.34,a,sp:.9,r:105,spin:0});add(.36,k=>{const q=out(Math.min(1,k*2.4)),X=x+C(a)*(-90+330*q),Y=y+S(a)*(-90+330*q);taper([x-C(a)*120,y-S(a)*120,(x+X)/2,(y+Y)/2,X,Y],26*(1-k),FIRE,.8*(1-k));taper([x-C(a)*100,y-S(a)*100,(x+X)/2,(y+Y)/2,X,Y],10*(1-k),WHT,1-k);spr('$xspike',X-C(a)*50,Y-S(a)*50,a,.9,1.3,{a:1-k*k});if(me)for(const d of[60,170])rib(arcP(x+C(a)*d,y+S(a)*d,46*q,a-1.5,a+1.5,12),4*(1-k),4*(1-k),WHT,.8*(1-k))})},
+尖刺1:(p,v,a,x,y,me)=>{blast(x,y,BLD,{m:'glob',n:12,s:.5,a,sp:2.2,r:112,tint:BLD,spin:0});slashes3(x,y,a,me?3:2,92,15,BLD)},
+尖刺2:(p,v,a,x,y)=>blast(x,y,FIRE,{m:'bone',n:12,s:.44,r:138}),
+尖刺3:(p,v,a,x,y,me)=>{blast(x,y,GLD,{m:'bone',n:6,s:.3,r:100});add(.45,k=>{for(let j=0;j<(me?3:2);j++){const P=[];for(let i=0;i<=16;i++){const q=i/16,h=q*9+t*26+j*2.1,o=S(h)*40*(1-q)*(1-k*.5),d=(q-.72)*190;P.push(x+C(a)*d-S(a)*o,y+S(a)*d+C(a)*o)}rib(P,10*(1-k),.6,j?GLD:WHT,1-k)}spr('$xspike',x-C(a)*(30-60*k),y-S(a)*(30-60*k),a,.7,1.5+.5*S(t*60),{a:1-k*k,tint:GLD})})},
+钩爪0:(p,v,a,x,y,me)=>{const n=Math.min(5,v.rip||1);blast(x,y,RED,{r:90+n*12,m:'glob',n:3+n*2,s:.34,tint:BLD,spin:0});slashes3(x,y,a,3,78+n*16,11+n*3.4,RED,22+n*3);if(me&&n>2)LV.text?.(v.x,v.y-60,'撕裂 ×'+n,'Rend ×'+n,RED)},
+钩爪1:(p,v,a,x,y,me)=>{blast(x,y,BONE,{r:90,m:'hook',n:4,s:.3});add(.5,k=>{const P=[],n=14;for(let i=0;i<=n;i++){const q=i/n;P.push(lp(p.x,v.x,q),lp(p.y,v.y,q)+S(q*PI*4+k*20)*8*(1-k))}rib(P,7,9,mixc(BONE,RED,.3),1-k*k);rib(P,2,3,WHT,1-k);for(let i=2;i<P.length-2;i+=4)dot(P[i],P[i+1],9,BONE,.9*(1-k));spr('$xhook',v.x,v.y,a+PI,1.15,1.15,{a:1-k*k})})},
+钩爪3:(p,v,a,x,y)=>{blast(x,y,BONE,{r:90});add(1,q=>{const s=v.s||1,z=1.9-Math.min(1,q*7)*.9;for(let i=0;i<4;i++){const h=i*T2/4+.4;spr('$xhook',v.x+C(h)*50*s*z,v.y+S(h)*42*s*z,h+PI,.95*s,.95*s,{a:Math.min(1,(1-q)*4)})}ring(v.x,v.y,62*s*z,5,BONE,.7*Math.min(1,(1-q)*4))})},
+吸盘0:(p,v,a,x,y,me)=>{blast(x,y,BLD,{r:96,m:'glob',n:5,s:.3,tint:BLD,spin:0});stream({x,y},p,me?8:3,BLD,11);if(me&&!cell(p.x,p.y))add(.5,k=>{spr('$xswirl',p.x,p.y,-t*8,.5*(1-k*.6)*(p.s||1),.5*(1-k*.6)*(p.s||1),{a:.8*(1-k),tint:BLD})})},
+吸盘1:(p,v,a,x,y)=>blast(x,y,AQU,{r:105,m:'drop',n:8,s:.34,tint:AQU}),
+吸盘2:(p,v,a,x,y,me)=>{blast(x,y,AQU,{r:100});stream({x,y},p,me?6:3,AQU,9);add(.8,k=>{for(let i=0;i<3;i++)ring(v.x,v.y,(92-((t*90+i*31)%92))*(v.s||1),3.4,AQU,.8*(1-k))})},
+吸盘3:(p,v,a,x,y)=>{blast(x,y,HNY,{r:112,m:'glob',n:9,s:.5,tint:HNY,spin:0});add(1.1,k=>{for(let i=0;i<5;i++){const h=i*T2/5+.3,d=62*(v.s||1);rib([v.x,v.y,v.x+C(h)*d*.6,v.y+S(h)*d*.6+5*S(t*6+i),v.x+C(h)*d*1.25,v.y+S(h)*d*1.25],9,3,HNY,.75*(1-k))}})},
+甲片0:(p,v,a,x,y,me)=>{blast(x,y,AMB,{r:118,m:'plate',n:6,s:.28,a,sp:1.6});add(.5,k=>{for(let i=0;i<(me?4:2);i++)rib(arcP(x-C(a)*40,y-S(a)*40,50+i*26+150*out(k),a-.75,a+.75,16),13*(1-k)+1,13*(1-k)+1,i%2?WHT:AMB,(1-k)*(1-i*.15))})},
+甲片1:(p,v,a,x,y)=>{blast(x,y,AMB,{r:100,m:'plate',n:4,s:.22});add(1,k=>{spr('$xcrack',x,y,v.id||0,.5+.25*k,.5+.25*k,{a:.8,tint:AMB});ring(x,y,110*(1-k)+12,4,AMB,.3+.6*k)},{under:1})},
+甲片2:(p,v,a,x,y)=>blast(x,y,AMB,{r:110,m:'plate',n:8,s:.28}),
+甲片3:(p,v,a,x,y,me)=>{blast(x,y,AMB,{r:128,m:'plate',n:6,s:.26});if(v.cp<p.cp){add(.5,k=>{const q=1-out(Math.min(1,k*3));ring(x,y,190*q+40,16*(1-k)+2,AMB,1-k);spr('$xcrack',x,y,1,.95,.95,{a:(1-k)*.9,tint:GLD})});if(me&&!p.say3){p.say3=1;say(x,y-60,'碾压','Crush',AMB)}}},
+透明膜0:(p,v,a,x,y)=>blast(x,y,SEA,{r:105,m:'bub',n:9,s:.3}),
+透明膜1:(p,v,a,x,y)=>{blast(x,y,[.6,.85,1],{r:105});add(.35,k=>{for(const s of[-1,1])spr('$xslash',x,y,a+s*(.6+k),.55,.55*s,{a:1-k,tint:[.6,.85,1]})})},
+透明膜2:(p,v,a,x,y)=>{blast(x,y,SHD,{r:110,m:'glob',n:8,s:.46,tint:[.3,.16,.5],spin:0});add(.7,k=>{for(let i=0;i<5;i++){const h=i*1.26+k;dot(x+C(h)*46*out(k),y+S(h)*46*out(k),60,[.06,.01,.1],2*(1-k))}})},
+透明膜3:(p,v,a,x,y,me)=>{blast(x,y,PUR7,{r:112});add(.34,k=>{const q=out(Math.min(1,k*3));taper([x-C(a-.5)*150*q,y-S(a-.5)*150*q,x,y,x+C(a-.5)*150*q,y+S(a-.5)*150*q],20*(1-k),PUR7,1-k*k);taper([x-C(a-.5)*130*q,y-S(a-.5)*130*q,x,y,x+C(a-.5)*130*q,y+S(a-.5)*130*q],6*(1-k),WHT,1-k)})},
+再生泡0:(p,v,a,x,y,me)=>{blast(x,y,GRN,{r:100,m:'bub',n:7,s:.26,tint:GRN});stream({x,y},p,me?6:3,GRN,10)},
+再生泡1:(p,v,a,x,y)=>blast(x,y,[1,.9,.55],{r:96,m:'bub',n:8,s:.3,tint:[1,.9,.55]}),
+再生泡2:(p,v,a,x,y)=>blast(x,y,GRN,{r:105,m:'bub',n:8,s:.3,tint:GRN}),
+再生泡3:(p,v,a,x,y)=>{blast(x,y,GRN,{r:105,m:'glob',n:7,s:.36,tint:GRN,spin:0});add(1,k=>{for(let i=0;i<5;i++){const h=t*2+i*T2/5;spr('$xbub',v.x+C(h)*46*(v.s||1),v.y+S(h)*40*(v.s||1),0,.22,.22,{a:1-k,tint:GRN})}})},
+触须0:(p,v,a,x,y,me)=>{blast(x,y,GLD,{r:100});add(.65,k=>{const s=v.s||1;for(let i=0;i<(me?4:2);i++){const h=rd(0,T2);bolt(v.x+C(h)*58*s,v.y+S(h)*46*s,v.x-C(h)*58*s,v.y-S(h)*46*s,3.4,GLD,1-k)}for(let i=0;i<4;i++){const h=t*6+i*T2/4;spr('$xstar',v.x+C(h)*62*s,v.y+S(h)*34*s-26*s,h,.24,.24,{a:1-k*k,tint:GLD})}})},
+触须1:(p,v,a,x,y)=>blast(x,y,AMB,{r:100,m:'hook',n:4,s:.24}),
+触须2:(p,v,a,x,y,me)=>{const bk=C(v.a-Math.atan2(p.y-v.y,p.x-v.x))<-.2;blast(x,y,AMB,{r:bk?128:95});if(bk){add(.4,k=>{for(const s of[-1,1])spr('$xslash',x,y,a+PI+s*.5*(1-k*2),.6,.66*s,{a:1-k*k,tint:AMB})});if(me&&!p.say4){p.say4=1;say(v.x,v.y-60,'绕后','Backstab',AMB)}}},
+触须3:(p,v,a,x,y)=>blast(x,y,AMB,{r:118,m:'hook',n:5,s:.24}),
+毒腺0:(p,v,a,x,y)=>{blast(x,y,POI,{r:118,m:'glob',n:11,s:.46,tint:POI,spin:0});add(.6,k=>{for(let i=0;i<6;i++){const h=i*2.4,q=(k*1.5+i/6)%1;spr('$xbub',v.x+C(h)*50*q,v.y+S(h)*40*q-20*q,0,.26*(1-q)+.06,.26*(1-q)+.06,{a:1-k,tint:POI})}})},
+毒腺1:(p,v,a,x,y)=>blast(x,y,ACD,{r:112,m:'glob',n:10,s:.48,tint:ACD,spin:0}),
+毒腺2:(p,v,a,x,y)=>{blast(x,y,POI,{r:105,m:'glob',n:6,s:.36,tint:POI,spin:0});add(1.2,k=>{const s=v.s||1,q=.5+.5*S(t*(8+14*k));if(!v.dead)dot(v.x,v.y,80*s,POI,.34*q)})},
+毒腺3:(p,v,a,x,y)=>{blast(x,y,PUR7,{r:105});add(1.3,k=>{const s=v.s||1;spr('$xswirl',v.x,v.y,t*2.4,.34*s,.34*s,{a:.75*(1-k),tint:PUR7});for(let i=0;i<4;i++){const q=(i/4+t*.6)%1;dot(v.x+C(i*2.4+q*2)*46*s,v.y-60*s*q,20*(1-q),PUR7,.9*(1-k))}})},
+电囊0:(p,v,a,x,y)=>blast(x,y,VIO,{r:96}),
+电囊1:(p,v,a,x,y,me)=>{const b=p.chg7||0;blast(x,y,VIO,{r:100+60*b});if(b>.3)for(let i=0;i<(me?3:1);i++){const h=rd(0,T2);add(.28,k=>bolt(x,y,x+C(h)*(90+90*b),y+S(h)*(90+90*b),4.4*(1-k)+.6,VIO,1-k*k))}},
+电囊2:(p,v,a,x,y,me)=>{const b=p.n7%3===0;blast(x,y,b?GLD:VIO,{r:b?165:98});if(b)for(let i=0;i<(me?4:2);i++){const h=rd(0,T2);add(.3,k=>bolt(x,y,x+C(h)*170,y+S(h)*170,5*(1-k)+.6,GLD,1-k*k))}},
+电囊3:(p,v,a,x,y)=>blast(x,y,VIO,{r:98}),
+鞭毛0:(p,v,a,x,y,me)=>{blast(x,y,WND,{r:90});if(room7()&&!v.sw7){add(.7,q=>{const z=1.05*(1-q*.55);spr('$xswirl',x,y,t*11,z,z,{a:(1-q)**.7,tint:WND});if(me)spr('$xswirl',x,y,t*7+1,z*.6,z*.6,{a:(1-q)**.7,tint:WHT});ring(x,y,205*(1-q*.6),4,WND,.6*(1-q),.03)})}},
+鞭毛1:(p,v,a,x,y)=>{blast(x,y,WND,{r:112});add(.32,k=>{for(const s of[-1,1])taper([x-C(a+s*.5)*110,y-S(a+s*.5)*110,x,y,x+C(a+s*.5)*110,y+S(a+s*.5)*110],14*(1-k),WND,1-k)})},
+鞭毛2:(p,v,a,x,y)=>{blast(x,y,WND,{r:105});add(.3,k=>{for(let i=-2;i<3;i++){const o=i*24;rib([x-C(a)*130*k-S(a)*o,y-S(a)*130*k+C(a)*o,x+C(a)*(40+110*k)-S(a)*o,y+S(a)*(40+110*k)+C(a)*o],.5,6*(1-k),WND,0,1-k)}})},
+鞭毛3:(p,v,a,x,y)=>blast(x,y,WND,{r:108,m:'bub',n:7,s:.24}),
+羽尾0:(p,v,a,x,y,me)=>{blast(x,y,ICE,{r:112,m:'ice',n:9,s:.34});if(!(v.ice>0))add(.9,k=>{const s=(v.s||1),q=Math.min(1,k*14);spr('$xflake',v.x,v.y,(v.id||0)+t*.4,.62*s*q,.62*s*q,{a:.9*(1-k*k),tint:ICE})})},
+羽尾1:(p,v,a,x,y,me)=>{blast(x,y,PNK,{r:105});add(.6,k=>{for(let i=0;i<(me?5:3);i++)rib(arcP(x,y,34+i*22+120*k,a-1,a+1,16),8*(1-k)+1,8*(1-k)+1,i%2?WHT:PNK,(1-k)*(1-i*.14))})},
+羽尾2:(p,v,a,x,y)=>{blast(x,y,PNK,{r:105});add(.35,k=>spr('$xslash',x,y,a+k*7,.6,.6,{a:1-k,tint:PNK}))},
+羽尾3:(p,v,a,x,y)=>blast(x,y,PNK,{r:105,m:'feather',n:8,s:.42}),
+光器0:(p,v,a,x,y,me)=>{blast(x,y,[1,.45,.12],{r:125,m:'glob',n:9,s:.4,tint:[1,.62,.2],spin:0});add(1.2,k=>{const s=v.s||1;for(let i=0;i<(me?8:4);i++){const q=(i/8+t*1.8)%1;dot(v.x+C(i*2.4)*36*s*(1-q*.5),v.y+S(i*2.4)*26*s-62*q*s,(34*(1-q)+6)*s,i%2?[1,.4,.08]:[1,.8,.3],.85*(1-k*k)*(1-q))}})},
+光器1:(p,v,a,x,y)=>{blast(x,y,PALE,{r:118});add(.8,k=>{const s=v.s||1;for(let i=0;i<3;i++)spr('$xstar',v.x+(i-1)*30*s,v.y-58*s,t*3+i,.2,.2,{a:1-k,tint:PALE})})},
+光器2:(p,v,a,x,y)=>blast(x,y,GLD,{r:105}),
+光器3:(p,v,a,x,y,me)=>{const b=p.dbl7;blast(x,y,GLD,{r:b?160:102,m:'star',n:b?10:5,s:b?.22:.14,tint:GLD});if(b&&me&&!p.say5){p.say5=1}}};
+// ---- 放技能那一下 ----
+const ringOn=(q,r,c,l=.6,w=9)=>add(l,k=>ring(q.x,q.y,r*(.35+.65*out(k)),w*(1-k)+1,c,1-k));
+const CAST7={
+尖刺2:(q,me)=>me&&add(.3,k=>{for(let i=0;i<12;i++){const u=1-((k*1.8+i/12)%1),a=i*2.4;rib([q.x+C(a)*(60+150*u),q.y+S(a)*(60+150*u),q.x+C(a)*(40+110*u),q.y+S(a)*(40+110*u)],.5,8,FIRE,0,k)}}),
+尖刺3:(q,me)=>me&&add(.4,k=>{for(let j=0;j<3;j++)rib(arcP(q.x,q.y,bodyR(q)+10+j*12,t*16+j*2.1,t*16+j*2.1+2.2,14),1,7,GLD,0,1-k)}),
+钩爪0:(q,me)=>me&&add(.35,k=>{for(const s of[-1,1])spr('$xhook',q.x+C(q.a)*bodyR(q)-S(q.a)*s*(70-50*k),q.y+S(q.a)*bodyR(q)+C(q.a)*s*(70-50*k),q.a+s*.6,1.1,1.1*s,{a:1-k,tint:RED})}),
+透明膜3:(q,me)=>{if(me)for(const v of G.us.filter(v=>v!==q&&!v.dead&&hyp(v.x-q.x,v.y-q.y)<620).sort((a,b)=>hyp(a.x-q.x,a.y-q.y)-hyp(b.x-q.x,b.y-q.y)).slice(0,4))add(.5,k=>{const r=(92-34*out(k))*(v.s||1);ring(v.x,v.y,r,3.5,PUR7,1-k*k);for(let i=0;i<4;i++){const a=i*T2/4;rib([v.x+C(a)*r*1.3,v.y+S(a)*r*1.3,v.x+C(a)*r*.6,v.y+S(a)*r*.6],1,5,WHT,1-k)}})},
+触须3:(q,me)=>add(.8,k=>{const r=250+190*out(k);ring(q.x,q.y,r,5,AMB,.9*(1-k));if(me){ring(q.x,q.y,250,2.5,WHT,.6*(1-k));for(let i=0;i<16;i++){const a=i*T2/16;rib([q.x+C(a)*250,q.y+S(a)*250,q.x+C(a)*r,q.y+S(a)*r],.6,5,AMB,.1,1-k)}}},{under:1}),
+电囊0:(q,me)=>me&&add(.32,k=>{for(let i=0;i<3;i++){const a=rd(0,T2),d=rd(120,210);bolt(q.x+C(a)*d,q.y+S(a)*d,q.x+C(a+.3)*45,q.y+S(a+.3)*45,2+4*k,VIO,k)}}),
+电囊3:(q,me)=>ringOn(q,bodyR(q)*2,VIO),
+羽尾0:(q,me)=>add(.9,k=>{const z=(me?1.25:1)*back(Math.min(1,k*3)),a=Math.min(1,(1-k)*3);spr('$xflake',q.x,q.y,t*.9,z,z,{a:(me?.85:.45)*a,tint:ICE});if(me){ring(q.x,q.y,182*z,5,ICE,.8*a);ring(q.x,q.y,192*z,1.6,WHT,.8*a)}},{under:1}),
+羽尾1:(q,me)=>{ringOn(q,240,PNK,.45);if(me)ringOn(q,170,WHT,.45,4)},
+羽尾3:(q,me)=>me&&add(.5,k=>{for(let i=0;i<9;i++){const a=q.a+PI+(i/8-.5)*2.6*out(Math.min(1,k*3)),r=bodyR(q);spr('$xfeather',q.x+C(a)*r,q.y+S(a)*r,a,.8,1,{a:1-k*k,tint:PNK})}}),
+光器2:(q,me)=>me&&add(.3,k=>{for(let i=0;i<10;i++){const a=i*T2/10,d=1-k;rib([q.x+C(a)*(60+190*d),q.y+S(a)*(60+190*d),q.x+C(a)*(40+90*d),q.y+S(a)*(40+90*d)],.5,6,GLD,0,k)}})};
+// ---- 放完以后 ----
+const END7={
+甲片2:(q,me)=>{blast(q.x,q.y,AMB,{r:bodyR(q)*1.5,m:'plate',n:10,s:.34});say(q.x,q.y-90,'硬化','Harden',AMB)},
+透明膜0:(q,me)=>{blast(q.x,q.y,SEA,{r:bodyR(q)*1.4,m:'bub',n:14,s:.34});add(.7,k=>{for(let i=0;i<3;i++)ring(q.x,q.y,bodyR(q)*(1+.5*((k+i/3)%1)),3,SEA,.7*(1-k),.05)});say(q.x,q.y-90,'隐身','Hidden',SEA)},
+再生泡2:(q,me)=>{blast(q.x,q.y,GRN,{r:bodyR(q)*1.4,m:'bub',n:10,s:.34,tint:GRN})},
+鞭毛2:(q,me)=>{blast(q.x,q.y,WND,{r:bodyR(q)*1.4});say(q.x,q.y-90,'疾游','Swift',WND)},
+鞭毛3:(q,me)=>{if(me)clock7(q,WND,.25)}};
+// 拿到第二、第三个特殊能力后，放完技能还有一次合起来的收尾
+function finale(q,P){const n=q.sp7?.size||0;if(n<2||!mine7()||!P.length)return;const cs=[...q.sp7].map(k=>COL7[k]||hot),[x,y]=P[P.length-1];cs.forEach((c,i)=>after(.05*i,()=>fat(x,y,(n>2?330:220)-i*46,c,n>2?26:17,.6)));glow(x,y,n>2?260:180,cs[cs.length-1],.35);if(n>2){star(x,y,2,mixc(cs[2],WHT,.5),.35);sparks(x,y,26,mixc(cs[1],WHT,.4),560,null,T2,.7,8);LV.hook?.('finale',x,y)}}
+const COL7={尖刺0:BONE,尖刺1:BLD,尖刺2:FIRE,尖刺3:GLD,尖刺4:BONE,钩爪0:RED,钩爪1:BONE,钩爪2:RED,钩爪3:BONE,钩爪4:RED,吸盘0:BLD,吸盘1:AQU,吸盘2:AQU,吸盘3:HNY,吸盘4:GLD,甲片0:AMB,甲片1:AMB,甲片2:AMB,甲片3:AMB,甲片4:GLD,透明膜0:SEA,透明膜1:SEA,透明膜2:SHD,透明膜3:PUR7,透明膜4:SEA,再生泡0:GRN,再生泡1:GLD,再生泡2:GRN,再生泡3:GRN,再生泡4:GRN,触须0:GLD,触须1:AMB,触须2:AMB,触须3:AMB,触须4:AMB,毒腺0:POI,毒腺1:ACD,毒腺2:POI,毒腺3:PUR7,毒腺4:POI,电囊0:VIO,电囊1:VIO,电囊2:GLD,电囊3:VIO,电囊4:VIO,鞭毛0:WND,鞭毛1:WND,鞭毛2:WND,鞭毛3:WND,鞭毛4:WND,羽尾0:ICE,羽尾1:PNK,羽尾2:PNK,羽尾3:PNK,羽尾4:PNK,光器0:[1,.5,.15],光器1:PALE,光器2:GLD,光器3:GLD,光器4:GLD};
+// 技能换皮：飞刺、身体拖尾用哪种小东西
+const SKIN7={尖刺:['bone',.5,.5],钩爪:['hook',.34,.34],吸盘:['glob',.5,.42],甲片:['plate',.3,.36],透明膜:['bub',.34,.34],再生泡:['bub',.34,.34],触须:['hook',.3,.3],毒腺:['glob',.5,.42],电囊:['star',.15,.15],鞭毛:['swirl',.13,.13],羽尾:['feather',.5,.6],光器:['star',.16,.16]},skinOf=k=>k==='羽尾0'?['ice',.42,.36]:SKIN7[k.slice(0,-1)];
+const specOf=u=>u?.sp7&&u.sp7.size?[...u.sp7]:[];
+{const b0=LV.begin,i0=LV.impact,s0=LV.sp,f0=LV.frame,sh0=LV.shock,bb0=LV.bubbles,pf0=LV.puff,sk0=LV.spikes,cl0=LV.clear,d0=LV.dart,bl0=LV.ball,lk0=LV.link,df0=LV.dotfx,pl0=LV.pool,au0=LV.aura,bo0=LV.boomer,ex0=LV.echo,us0=LV.use,gh0=LV.ghost,ar0=LV.art,ik0=LV.ink;
+LV.use=u=>{CU=u;us0(u)};
+LV.begin=(p,k,sp)=>{b0(p,k,sp);CU=p;const act=sp.filter(x=>x[x.length-1]!=='4');p.sp7=new Set(act);p.h7n=p.ch7=0;p.say3=p.say4=p.say5=0;p.chg7=0;p.dbl7=0;if(act.length){hot=mixc(COL7[act[act.length-1]],PALE,.12);p.pal=[col,hot,CK]}if(room7())for(const x of act)CAST7[x]?.(p,mine7())};
+LV.end7=(p,P)=>{CU=p;if(!room7())return;for(const k of p.sp7||[])END7[k]?.(p,mine7());finale(p,P||[])};
+// 打中一个敌人（每次施放、每个敌人只来一次）
+LV.on7=(p,v,a,x,y)=>{CU=p;const S7=p.sp7;if(!S7||!S7.size)return;const me=mine7(),n=p.h7n=(p.h7n||0)+1;if(me){if(n>12)return;const A=[...S7];A.forEach((k,i)=>{if(HIT7[k])after(.02*Math.min(n-1,8)+.07*i,()=>{const c0=CU;CU=p;HIT7[k](p,v,a,v.dead?x:(x+v.x)/2,v.dead?y:(y+v.y)/2,true);CU=c0})})}
+ else if(n<=4&&room7()){const A=[...S7];HIT7[A[n%A.length]]?.(p,v,a,x,y,false)}};
+LV.shock=(x,y,r)=>{if(!room7())return;if(mine7()){fat(x,y,r,hot,6+r*.07,.5);glow(x,y,r*.7,hot,.3,.7)}else sh0(x,y,r)};
+LV.bubbles=(...a)=>{if(mine7())bb0(...a)};LV.puff=(...a)=>{if(mine7())pf0(...a)};LV.spikes=(x,y,r,n,k,a,s)=>sk0(x,y,r,mine7()?n:8,k,a,s);
+LV.impact=(x,y,a,f)=>{if(mine7())i0(x,y,a,f);else if(!CU?.sp7?.size&&room7())star(x,y,.3+.2*f,mixc(PALE,hot,.6))};
+LV.ghost=p=>{if(mine7()||(p.gq=(p.gq||0)+1)%3===0)gh0(p)};
+// 一整圈刺（万刺齐发）：合成一个来画
+LV.volley=(x,y,r,a0,n,w,g,p)=>{const A=specOf(p),me=mine7(),k=A[A.length-1],q7=me?0:FXQ.v=(FXQ.v||0)+1,al=Math.min(1,(1-g)*5)*(me?1:q7>10?.5:.75),z=w?.62:.85,sk=k?skinOf(k):null,big=k&&(sk[0]==='bone'||sk[0]==='ice'),c=k?COL7[k]:hot,d=me?1:q7>24?5:q7>10?3:2,zz=z*(1+.1*A.length);if(!me)ring(x,y,r-26,20,c,.24*al);
+ for(let i=0;i<n;i+=d){const a=a0+i*T2/n,X=x+C(a)*r,Y=y+S(a)*r,x0=x+C(a)*(r-60*z),y0=y+S(a)*(r-60*z);if(me){A.forEach((s,j)=>rib([x+C(a)*Math.max(20,r-120-j*16),y+S(a)*Math.max(20,r-120-j*16),X,Y],.5,(10+j*5)*z,COL7[s],0,.34*al));dot(X,Y,24*z,c,.34*al);if(p.sp7?.has('电囊0')&&Math.random()<.35)bolt(x+C(a)*Math.max(20,r-140),y+S(a)*Math.max(20,r-140),X,Y,3*z,VIO,.9*al)}
+  spr(big?'$x'+sk[0]:'$xspike',x0,y0,a,zz*(big?1.05:.72)*(me?1:1.15),zz*(big?.8:.95)*(me?1:1.3),{a:al,tint:big?undefined:mixc(WHT,c,.45)});if(me&&k&&!big&&i%2===0)spr('$x'+sk[0],X,Y,a+t*3,sk[1]*.8,sk[2]*.8,{a:al,tint:c})}};
+// 其他飞出去的东西
+LV.dart=(x,y,a,s,tr,sp)=>{const A=specOf(CU);if(!A.length||sp){if(sp==='$xfeather'&&room7()){rib(tr.slice(),.4,20*s,PNK,0,.6);spr(sp,x-C(a)*40*s,y-S(a)*40*s,a,s*1.5,s*1.7,{tint:[1,.86,.97]});dot(x,y,26*s,PNK,.6);return}return d0(x,y,a,s,tr,sp)}const k=A[A.length-1],sk=skinOf(k),c=COL7[k],me=mine7(),z=s*(1.1+.1*A.length);
+ if(me)A.forEach((q,j)=>rib(tr.slice(),.4,(12+j*7)*z,COL7[q],0,.42));else rib(tr.slice(),.4,11*z,c,0,.5);if(me&&CU.sp7.has('电囊0')&&tr.length>5&&Math.random()<.6)bolt(tr[0],tr[1],x,y,4*z,VIO,.95);const big=sk[0]==='bone'||sk[0]==='ice';spr(big?'$x'+sk[0]:'$xspike',x-C(a)*50*z,y-S(a)*50*z,a,z*(big?1.25:1),z*(big?1:1.2),{tint:big?undefined:mixc(WHT,c,.45)});if(!big)spr('$x'+sk[0],x,y,a+t*4,sk[1]*1.3*z,sk[2]*1.3*z,{tint:c});dot(x,y,24*z,c,.5)};
+LV.ball=(x,y,r,h)=>{bl0(x,y,r,h);const A=specOf(CU);if(!A.length)return;const k=A[A.length-1],sk=skinOf(k),c=COL7[k];for(let i=0;i<(mine7()?8:4);i++){const a=h+i*T2/8;spr('$x'+sk[0],x+C(a)*r*1.35,y+S(a)*r*1.35,a+1.2,sk[1]*1.5,sk[2]*1.5,{tint:c,a:.95})}dot(x,y,r*1.9,c,.2)};
+// 放技能的全程：身体带着这个效果的拖尾。27 个技能都有
+LV.body7=p=>{const A=specOf(p);if(!A.length||p.dead)return;CU=p;const me=mine7();if(!me&&!room7())return;const B=bodyR(p),W=dim(p)[1]+8;p.bt7=(p.bt7||0)+1;if(me&&p.bt7%2===0||!me&&p.bt7%7===0){const k=A[p.bt7/2%A.length|0],sk=skinOf(k),c=COL7[k],o=rd(-1,1),x=p.x-C(p.a)*B*rd(-.2,.8)-S(p.a)*W*o,y=p.y-S(p.a)*B*rd(-.2,.8)+C(p.a)*W*o,h=rd(0,T2),v=rd(20,60),q=rd(.8,1.3);add(.42,u=>{spr('$x'+sk[0],x+C(h)*v*u,y+S(h)*v*u,h+u*3,sk[1]*q*(1-u*.4),sk[2]*q*(1-u*.4),{a:1-u*u,tint:sk[0]==='bone'||sk[0]==='ice'?undefined:c});dot(x+C(h)*v*u,y+S(h)*v*u,24*(1-u),c,.5*(1-u))},{under:1})}
+ if(me)dot(p.x,p.y,B*1.7,COL7[A[A.length-1]],.13+.04*S(t*20));if(p.sp7.has('电囊0')&&me&&Math.random()<.5){const a=rd(0,T2);bolt(p.x+C(a)*B*.7,p.y+S(a)*B*.7,p.x+C(a+.8)*B*1.25,p.y+S(a+.8)*B*1.25,3,VIO,.9)}};
+LV.zap=(x,y,X1,Y1,me0)=>{const p=CU,me=mine7();if(!p)return;if(me){const j=p.ch7=(p.ch7||0)+1;if(j>16&&!me0)return;const c0=p;after(me0?0:.05+.02*Math.min(j,16),()=>{const c1=CU;CU=c0;arc2({x,y},{x:X1,y:Y1},.42,me0?8:6.5);if(me0||j%2===1){glow(X1,Y1,110,VIO,.25);star(X1,Y1,.6,VIO,.2)}CU=c1})}
+ else if((p.ch7=(p.ch7||0)+1)<=5&&room7()){const P=[],n=6,d=hyp(X1-x,Y1-y)||1;for(let i=0;i<=n;i++){const o=i&&i<n?rd(-1,1)*Math.min(30,d*.14):0;P.push(lp(x,X1,i/n)-(Y1-y)/d*o,lp(y,Y1,i/n)+(X1-x)/d*o)}add(.26,k=>{rib(P,15,15,VIO,.4*(1-k));rib(P,4,4,WHT,1-k)})}};
+LV.link=(x,y,X1,Y1,k)=>{if(!room7())return;if(k==='钩爪1')return;const c=k==='再生泡3'?GRN:AMB;add(.45,q=>{const P=[];for(let i=0;i<=12;i++){const u=i/12;P.push(lp(x,X1,u),lp(y,Y1,u)+S(u*PI)*34*S(q*13))}rib(P,16*(1-q)+1,12*(1-q)+1,c,.5*(1-q));rib(P,6*(1-q)+1,5*(1-q)+1,WHT,1-q);const u=Math.min(1,q*2.2);dot(lp(x,X1,u),lp(y,Y1,u),34*(1-q),c,.9)});if(mine7())after(.16,()=>{glow(X1,Y1,95,c,.25);star(X1,Y1,.6,c,.22)})};
+LV.boomer=(x,y)=>{const z=mine7()?.85:.6;spr('$xslash',x,y,t*22,z,z,{tint:PNK});spr('$xslash',x,y,t*22+PI,z,z,{tint:WHT});dot(x,y,100*z,PNK,.5);if(mine7())add(.2,k=>dot(x,y,46*(1-k),PNK,.6*(1-k)),{under:1})};
+LV.echo=(x,y,p,T)=>{ex0(x,y,p,T);const me=mine7(),r=bodyR(p);add(T,k=>ring(x,y,r*(2.2-1.3*k),4,[.6,.85,1],.3+.6*k),{under:1})};
+LV.ink=(x,y)=>{ik0(x,y);if(mine7()){fat(x,y,250,SHD,24,.5);chips(x,y,12,'$xglob',150,280,.6,SHD,.7,null,T2,{tint:[.34,.2,.55],spin:0})}};
+// 持续掉血：血滴、毒泡、火苗
+LV.dotfx=(v,k)=>{if(L.length>FXQ.cap*1.3)return;const s=v.s||1,c={r:BLD,g:POI,f:[1,.5,.12]}[k];for(let i=0;i<5;i++){const a=rd(0,T2),d=rd(8,44)*s,z=rd(.7,1.3)*s;if(k==='r')add(.5,q=>spr('$xglob',v.x+C(a)*d*(1+.6*q),v.y+S(a)*d+54*q*q*s,1.57,.42*z*(1-q*.6),.42*z*(1-q*.6),{a:1-q*q,tint:BLD}));else if(k==='g')add(.6,q=>{spr('$xbub',v.x+C(a)*d+8*S(q*9+i),v.y+S(a)*d-46*q*s,0,.34*z*(.5+q*.6),.34*z*(.5+q*.6),{a:1-q*q,tint:POI});dot(v.x+C(a)*d,v.y+S(a)*d-46*q*s,20*z*(1-q),POI,.6*(1-q))});else add(.45,q=>{dot(v.x+C(a)*d*(1-q*.5),v.y+S(a)*d-66*q*s,34*z*(1-q)+4,i%2?c:[1,.82,.3],.95*(1-q))})}};
+// 地上的一滩：黏液、酸、电圈
+LV.pool=(x,y,k,T)=>{const me=mine7();if(!me&&(L.length>FXQ.cap||cell(x,y)))return;const c={s:HNY,a:ACD,z:VIO}[k],R7=84,seed=rd(0,6);if(me)glow(x,y,150,c,.3);add(T,u=>{const q=Math.min(1,u*T*5)*Math.min(1,(1-u)*T*3);if(k==='z'){dot(x,y,R7*1.1,c,.16*q);ring(x,y,R7,5,c,.9*q,.04);ring(x,y,R7*.9,1.6,WHT,.8*q,.04);for(let i=0;i<(me?3:1);i++){const a=rd(0,T2);bolt(x+C(a)*R7,y+S(a)*R7,x+C(a+.9)*R7,y+S(a+.9)*R7,3,c,q);if(me&&i===0)bolt(x+C(a)*R7,y+S(a)*R7,x-C(a+.4)*R7*.4,y-S(a+.4)*R7*.4,2.4,c,.8*q)}return}
+  for(let i=0;i<7;i++){const a=seed+i*.9;dot(x+C(a)*44*q,y+S(a)*36*q,58*q,c,.34*q)}ring(x,y,R7*q,5,c,.85*q,.06);ring(x,y,R7*.8*q,1.8,WHT,.4*q,.06);for(let i=0;i<(me?6:3);i++){const v=(i/6+u*T*.7)%1,a=seed+i*2.2;if(k==='a')spr('$xbub',x+C(a)*46,y+S(a)*34-22*v,0,.3*v+.06,.3*v+.06,{a:q*(1-v*v),tint:c});else spr('$xglob',x+C(a)*(20+46*v),y+S(a)*(16+36*v),a,.5*(1-v*.5),.4*(1-v*.5),{a:q*(1-v),tint:c})}},{under:1})};
+LV.sp=(k,x,y,a,v)=>{const me=mine7(),at=v||{x,y},s=v?.s||1;if(!room7())return;
+ if(k==='尖刺2')return;if(k==='荆棘')return blast(x,y,BONE,{r:105,m:'spike',n:9,s:.34,spin:0});
+ if(HIT7[k]&&k!=='光器2')return; // 打中的样子已经由 on7 画了
+ if(k==='stun')return s0(k,x,y,a,v);
+ if(k==='钩爪2'){for(const h of[-.8,.8])add(.6,q=>{const e=out(Math.min(1,q*3.5));taper([x-C(h)*210*e,y-S(h)*210*e,x,y,x+C(h)*210*e,y+S(h)*210*e],34*(1-q),RED,1-q*q);taper([x-C(h)*190*e,y-S(h)*190*e,x,y,x+C(h)*190*e,y+S(h)*190*e],11*(1-q),WHT,1-q)});blast(x,y,RED,{r:170,m:'glob',n:14,s:.6,tint:BLD,spin:0});return say(x,y-70,'处决','Execute',RED)}
+ if(k==='孢爆'){blast(x,y,[1,.88,.45],{r:165,m:'bub',n:13,s:.42,tint:[1,.9,.55]});return}
+ if(k==='孢子'){return add(3,q=>{if(!v||v.dead)return;const z=(.25+.6*q)*s*(1+.1*S(t*(6+14*q)));for(let i=0;i<5;i++){const h=i*T2/5+t*.6;spr('$xbub',at.x+C(h)*44*s,at.y+S(h)*36*s,0,z,z,{tint:[1,.9,.5]})}dot(at.x,at.y,90*s,GLD,.1+.2*q)})}
+ if(k==='光器2'){if(me){add(.3,q=>{for(let i=0;i<10;i++){const h=i*T2/10;rib([x+C(h)*240*(1-q),y+S(h)*240*(1-q),x+C(h)*90*(1-q),y+S(h)*90*(1-q)],.6,8,GLD,.1,1)}});after(.28,()=>{const c0=CU;CU=G.p;blast(x,y,GLD,{r:190,m:'star',n:9,s:.2,tint:GLD});say(x,y-70,'聚焦','Focus',GLD);CU=c0})}else blast(x,y,GLD,{r:130});return}
+ if(k==='再震'){blast(x,y,AMB,{r:150,m:'plate',n:8,s:.3});return add(.9,q=>spr('$xcrack',x,y,1,1.15,1.15,{a:.95*(1-q),tint:AMB}),{under:1})}
+ if(k==='残影')return blast(x,y,[.6,.85,1],{r:200,m:'bub',n:8,s:.3});
+ if(k==='连发'){ringOn(at,190,WND,.4,12);return say(at.x,at.y-90,'连发！','Again!',WND)}
+ if(k==='蓄电'){v.chg7=a;const c0=CU;for(let j=0;j<(me?8:3);j++)after(j*.03,()=>{const h=rd(0,T2),r=bodyR(v);add(.18,q=>bolt(v.x+C(h)*r*2.2,v.y+S(h)*r*2.2,v.x+C(h)*r*.5,v.y+S(h)*r*.5,4.5,VIO,1-q))});glow(v.x,v.y,bodyR(v)*2.4*a,VIO,.4);return a>.6&&say(v.x,v.y-90,'蓄电 +'+Math.round(60*a)+'%','Charged +'+Math.round(60*a)+'%',VIO)}
+ if(k==='过载'){fat(x,y,290,GLD,30,.55);glow(x,y,320,GLD,.4);star(x,y,2.1,GLD,.4);for(let i=0;i<(me?9:4);i++){const h=i*T2/9+rd(0,.4);add(.42,q=>bolt(v.x+C(h)*30,v.y+S(h)*30,v.x+C(h)*270,v.y+S(h)*270,7*(1-q)+.6,GLD,1-q*q))}return say(x,y-90,'过载 ×2','Overload ×2',GLD)}
+ if(k==='双倍'){v.dbl7=1;star(x,y,2,GLD,.45);fat(x,y,210,GLD,20,.5);if(me)chips(x,y,10,'$xstar',90,230,.2,GLD,.6,null,T2,{tint:GLD});return say(x,y-90,'双倍！','Double!',GLD)}
+ if(k==='光器1'){if(me){flash=.55;fAt=[x,y,true]}else if(flash<=0){flash=.18;fAt=[x,y,false]}star(x,y,me?3:1.6,PALE,.4);fat(x,y,400,PALE,me?28:12,.55);if(me)for(let i=0;i<14;i++){const h=i*T2/14;add(.4,q=>rib([x+C(h)*60,y+S(h)*60,x+C(h)*(60+360*out(q)),y+S(h)*(60+360*out(q))],13*(1-q),.5,PALE,1-q,0))}return}
+ if(k==='再生泡2'){const h=rd(0,T2);return add(.7,q=>{dot(at.x+C(h)*(96-60*q),at.y+S(h)*(84-54*q),15,GRN,S(q*PI));spr('$xbub',at.x+C(h)*(96-60*q),at.y+S(h)*(84-54*q),0,.16,.16,{a:S(q*PI),tint:GRN})})}
+ if(k==='再生泡4'){const r=v?bodyR(v):90;add(1.1,q=>{for(let i=0;i<4;i++)ring(at.x,at.y,r*.5+r*1.9*((q*1.6+i/4)%1),9*(1-q),GRN,1-q);for(let i=0;i<10;i++){const u=(i/10+q*1.4)%1,h=i*2.4;spr('$xbub',at.x+C(h)*r,at.y+S(h)*r*.8-80*u,0,.3,.3,{a:(1-u)*(1-q),tint:GRN})}});glow(x,y,r*2.4,GRN,.6);return say(x,y-90,'再生','Regrow',GRN)}
+ if(k==='甲片4'){const r=v?bodyR(v):90;add(2,q=>{const o=Math.min(1,(1-q)*4);plates(at.x,at.y,r+10,11,o,t*2.4,.95);plates(at.x,at.y,r*.75,9,o,-t*2,.6);dot(at.x,at.y,r*1.8,GLD,.22*o);ring(at.x,at.y,r*1.3,5,GLD,.8*o)});fat(x,y,290,GLD,28,.6);star(x,y,2.2,GLD,.45);return say(x,y-90,'不倒！','Unbroken!',GLD)}
+ s0(k,x,y,a,v)};
+// 击杀：毒爆、吞能、传染、囤肉、猎手本能（只有自己的）
+LV.kill7=(p,u,own)=>{const A=new Set(own),x=u.x,y=u.y,c0=CU;CU=p;if(A.has('毒腺2')){blast(x,y,POI,{r:235,m:'glob',n:18,s:.66,tint:POI,spin:0});fat(x,y,270,POI,30,.6);puff(x,y,1.5,[.5,1,.3],.9);say(x,y-60,'毒爆','Toxic burst',POI)}
+ if(A.has('吸盘1')){stream({x,y},p,9,AQU,13);after(.5,()=>{clock7(p,AQU,.5);LV.text?.(p.x,p.y-90,'冷却 −2 秒','Cooldown −2s',AQU)})}if(A.has('再生泡3')){blast(x,y,GRN,{r:170,m:'glob',n:11,s:.46,tint:GRN,spin:0});for(const v of G.us.filter(v=>v!==p&&v!==u&&!v.dead&&hyp(v.x-x,v.y-y)<300).slice(0,2))LV.link(x,y,v.x,v.y,'再生泡3')}
+ if(A.has('吸盘4')){stream({x,y},p,6,GLD,11);after(.5,()=>{ringOn(p,bodyR(p)*1.7,GLD,.6);LV.text?.(p.x,p.y-90,'血量上限 +1','Max health +1',GLD)})}
+ if(A.has('钩爪4')){ringOn(p,bodyR(p)*1.8,RED,.5,14);slashes3(x,y,p.a,3,130,20,RED,30)}CU=c0};
+// 冰：冻住就长冰，解开就碎
+LV.ice7=u=>{const s=(u.s||1)*1.05,on=u.ice>0&&!u.dead;if(on&&!u.ic7){u.ic7=1e-3;u.ic8=rd(0,6);u.ic9=t}if(!on&&!u.ic7)return;const me=u===G.p||G.p&&u.h7t&&G.t-u.h7t<2.5;if(on){const q=back(Math.min(1,(t-u.ic9)*6));if(me){dot(u.x,u.y,100*s,ICE,.16);for(let i=0;i<9;i++){const a=u.ic8+i*T2/9,z=(.63+.16*((i*7)%3))*s*q;spr('$xice',u.x+C(a)*44*s*q,u.y+S(a)*38*s*q,a,z,z*.85,{a:.76})}}else spr('$xgem',u.x,u.y,u.ic8,1.25*s*q,1.25*s*q,{a:.85})}
+ else{u.ic7=0;const x=u.x,y=u.y;if(me){const c0=CU;CU=null;blast(x,y,ICE,{r:185,m:'ice',n:16,s:.58});chips(x,y,8,'$xice',50,150,.3,WHT,.55);CU=c0}else if(L.length<FXQ.cap){const h=rd(0,6);add(.5,k=>{const z=.65+1.2*out(k);spr('$xfrag',x,y,h+k*.5,z*s,z*s,{a:(1-k)**1.1});ring(x,y,150*out(k),9*(1-k)+1,ICE,.8*(1-k))})}}};
+// ---- 身体能力：一直在身上，加强到看得见 ----
+LV.aura=(p,S0)=>{const x=p.x,y=p.y,s=p.s,r=bodyR(p),me=p===G.p,al=me?1:.6,N=me?1:.5;CU=p;
+ for(const k of S0){if(k==='尖刺4'){const n=me?18:10;for(let i=0;i<n;i++){const a=i*T2/n+t*.35,q=1+.09*S(t*4+i*1.7);spr('$xspike',x+C(a)*r*1.02*q,y+S(a)*r*1.02*q,a,.42*(s+.35),.62*(s+.35),{a:.95*al,tint:[1,.93,.8]})}}
+  else if(k==='毒腺4')for(let i=0;i<16*N;i++){const a=i*2.4+t*.5,d=(110+70*s)*(.5+((i*37)%50)/100);dot(x+C(a)*d,y+S(a)*d,58,POI,.2*al);if(me&&i%3===0)spr('$xbub',x+C(a)*d,y+S(a)*d-10*S(t*2+i),0,.2,.2,{a:.7,tint:POI})}
+  else if(k==='触须4')for(const q of[-1,1])for(let j=0;j<(me?2:1);j++){const P=[],h=p.a;for(let i=0;i<=14;i++){const u=i/14,d=r*.6+u*(105+j*22),o=q*(16+u*(36+j*26))+S(t*5+u*5+q+j)*22*u;P.push(x-C(h)*d-S(h)*o,y-S(h)*d+C(h)*o)}rib(P,10,1.6,AMB,.85*al);rib(P,3.4,.8,WHT,.55*al);dot(P[28],P[29],13,GLD,.9*al)}
+  else if(k==='电囊4'){if(S(t*7+(p.id||0))>-.2)for(let i=0;i<(me?2:1);i++){const a=rd(0,T2);bolt(x+C(a)*r*.7,y+S(a)*r*.7,x+C(a+.8)*r*1.2,y+S(a+.8)*r*1.2,2.8,VIO,.9*al)}if(me)ring(x,y,r*1.1,2.4,VIO,.35,.05)}
+  else if(k==='羽尾4')for(let i=0;i<11;i+=me?1:2){const a=p.a+PI+(i/10-.5)*2.4+.05*S(t*3+i);spr('$xfeather',x+C(a)*r,y+S(a)*r,a,.85*(s+.3),1.1*(s+.3),{a:.9*al,tint:[1,.85,.97]})}
+  else if(k==='光器4'){dot(x,y,r*2.4,GLD,(G.map>6?.07:.18)+.03*S(t*2));if(me)for(let i=0;i<8;i++){const q=1-((i/8+t*.25)%1),a=i*2.4+t*.4;dot(x+C(a)*r*(1+2*q),y+S(a)*r*(1+2*q),12*(1-q)+4,GLD,.8*S(q*PI))}}
+  else if(k==='鞭毛4'){if(G.t-(p.last||-9)>3)for(const q of[-1,1])for(let j=0;j<2;j++){const P=[];for(let i=0;i<=12;i++){const u=i/12,d=r*.6-u*r*2.2,o=q*(dim(p)[1]+12+j*13)+S(u*6-t*9+j)*8*u;P.push(x+C(p.a)*d-S(p.a)*o,y+S(p.a)*d+C(p.a)*o)}rib(P,6-j*2,.5,WND,.75*al,0)}}
+  else if(k==='透明膜4'){const q=p.wd>0||p!==G.p?1:.55;spr('$xbub',x,y,t*.2,r/36,r/38,{a:.85*q*al,tint:SEA});if(me)ring(x,y,r*1.28,2.6,SEA,.4*q,.02)}
+  else if(k==='吸盘4'||k==='再生泡4'){if(me)ring(x,y,r*(1.05+.04*S(t*2.4)),2.4,k==='吸盘4'?GLD:GRN,.35)}
+  else if(k==='甲片4'&&me&&p.nd7!==G.map)for(let i=0;i<6;i++){const a=t*.7+i*T2/6;spr('$xplate',x+C(a)*r*1.2,y+S(a)*r*1.2,a,.26,.34,{tint:GLD,a:.8})}}
+ if(p.hd7>0){const q=Math.min(1,p.hd7*3);plates(x,y,r*1.02,11,q,t*.8,.95);plates(x,y,r*.8,9,q,-t*.6,.5);dot(x,y,r*1.6,AMB,.16*q)}
+ if(p.sym>0&&me){const q=(t*.9)%1;ring(x,y,r*(1.6-.7*q),4,GRN,.8*S(q*PI))}
+ if(p.hide>0&&me)ring(x,y,r*1.15,2.6,SEA,.5+.2*S(t*6),.05);
+ if(p.b9>0||p.bk>0||p.b7>0||p.b8){const c=p.bk>0?RED:p.b7>0?AQU:WND,h=p.a,n=me?9:4;for(let i=0;i<n;i++){const o=(i-(n-1)/2)*r*.26*(9/n),q=(t*3.4+i*.27)%1,f=d=>[x+C(h)*d-S(h)*o,y+S(h)*d+C(h)*o];rib([...f(20-q*250),...f(-90-q*250)],.5,6,c,0,.85*al)}if(me)dot(x,y,r*1.5,c,.14)}};
+LV.clear=()=>{cl0();CELL.clear();CU=null};
+LV.art=()=>{if(!art)makeArt();if(!art.boom)art2();return ar0()};
+// 手机吃力时，别人的特效再少一点；缓过来慢慢加回去
+LV.frame=(dt,under,c,vh)=>{if(under){FXQ.v=0;if(dt>.03)FXQ.cap=Math.max(70,FXQ.cap-12);else if(dt<.021)FXQ.cap=Math.min(260,FXQ.cap+1);for(const u of G.us){if(u.ice>0||u.ic7)LV.ice7(u);if(u.run7)LV.body7(u)}}f0(dt,under,c,vh)};LV.fxq=FXQ}
 return{live:LV,open,load,frame,K,SPX,get E(){return E},get M(){return M}}})();

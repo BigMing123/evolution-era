@@ -37,8 +37,10 @@ const SPECIAL={
  鞭毛:[['涡流','把打中的敌人卷到一起'],['连发','可以存两次，连着放'],['疾游','放完技能 3 秒内，速度加四成'],['顺流','冷却短四分之一'],['滑流','没挨打时，速度加两成']],
  羽尾:[['冰霜','连中两次就冻住 1 秒'],['声震','打断敌人出招，还会震晕'],['回旋','技能打出去，再飞回来打一次，半威力'],['羽刃','额外射出 3 片羽毛'],['尾幕','从身后来的伤害减半']],
  光器:[['灼烧','打中后燃烧 3 秒，会烧到旁边的'],['闪光','闪瞎敌人 1.5 秒，咬不到你'],['聚焦','只打中一个时，伤害加五成'],['星火','技能有两成机会打出双倍'],['诱光','附近的小猎物会自己靠过来']]};
-// 得到哪一个：看这一阶段（10 级一张图，三张图 9 次选择）长得最多的部位，再由这 9 次具体怎么选决定是 5 个里的哪个；已有的顺延下一个
-function specialAt(path,k){const d=digits(path.slice(0,9*k+9)).slice(9*k),w=path.slice(9*k,9*k+9),c={};w.forEach((x,i)=>c[x.p]=(c[x.p]||0)+1+i*.01);const id=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];let i=d.reduce((a,b,j)=>a+b*[1,2,4][j%3],k)%5;return{p:id,i}}
+// 得到哪一个：只看这一段怎么选，和开头走哪条路线无关。11–30 级的 6 次选择定 30 级的，31–60 级的 9 次定 60 级的，61–90 级的 9 次定 90 级的。
+// 每次进化选第几个，按顺序连起来，换算成 60 个里的一个：没有随机，同样的选法永远是同一个效果；任何一步换个选法，结果都会变
+const SPP=Object.keys(SPECIAL),SEG=[[3,9],[9,18],[18,27]];
+function specialAt(path,k){const[a,b]=SEG[k],d=digits(path.slice(0,b)).slice(a);let n=k*17;d.forEach((v,j)=>n+=v*3**(d.length-1-j));n%=60;return{p:SPP[n%12],i:(Math.floor(n/12)+n%12)%5}}
 function specials(path){const r=[];for(let k=0;k<3&&path.length>=9*k+9;k++){const s=specialAt(path,k);while(r.some(x=>x.p===s.p&&x.i===s.i))s.i=(s.i+1)%5;const D=SPECIAL[s.p][s.i];r.push({...s,k:s.p+s.i,n:D[0],d:D[1],body:s.i===4})}return r}
 // 4) 面板属性 → 技能。伤害 = 攻击 × 技能倍数 × 技能等级成长 × 副属性加成 × 重击。每个技能只有一个副属性
 const SUB={'000':'crit','001':'crit','002':'hp','010':'crit','011':'crit','012':'crit','020':'crit','021':'hp','022':'hst'};for(let i=0;i<27;i++){const k=(i/9|0)+''+((i/3|0)%3)+i%3;if(k[0]==='1')SUB[k]='def';if(k[0]==='2')SUB[k]='spd'}
