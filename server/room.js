@@ -356,6 +356,9 @@ const MAPS=[
 const longer=(l,n)=>{l=l.slice();while(l.length<Math.min(36,Math.max(3,(n-1)*3+3))){const c=pick(treeOptions(l));if(!c)break;l.push(c.o===undefined?{p:c.p}:{p:c.p,o:c.o})}return l};
 const fitPath=(l,n)=>{l=l.slice(0,n<6?FIX-1:36);while(n>=6&&l.length<FIX){const c=pick(treeOptions(l));l.push(c.o===undefined?{p:c.p}:{p:c.p,o:c.o})}return l},geneAt=(l,n)=>({...pathGene(l),...(n>=6?{sol:clamp((n-5)/4,.25,1)}:{})});
 let KIND={};const AIW=.9,HPU=.12,HPK=.33,ATKK=.14,TOUGH=n=>[0,.92,.86,.88,.88,.91,.9][n]||1+Math.max(0,n-6)*.055; // 每过一张图，敌人的血量、攻击各涨多少
+// 在线模式：怪物不弱化，血量、攻击至少和同等级玩家一样（同样的成长公式 + 它自己那条路线的加成）；后面的图本来就比玩家强的保持不变。离线模式照旧
+const eqAI=()=>typeof SOLO!=='undefined'&&!SOLO,rtV=(K,k)=>{if(!K.rt)return 0;const f=K.rv||(K.rv=tally(K.rt));return f[k]?PV[k].v(Math.min(f[k],PV[k].cap)):0},full=n=>Math.max(1,TOUGH(n))/(TOUGH(n)*AIW);
+const eqHp=(K,l,hp)=>Math.max(hp*full(G.map),(100+(l-1)*25/9)*(1+HPU*(G.map-1))*(1+rtV(K,'hp'))),eqAtk=(u,a)=>Math.max(a*full(G.map),(20+(u.cp-G.base-1)*4/9)*(1+rtV(u.K,'atk')));
 function setMap(n){G.map=n;G.base=(n-1)*10;const M=MAPS[n-1],prev=MAPS[Math.max(0,n-2)];KIND={};for(const k in ROLE){const L=M[k]||[prev.carn[0],prev.carn[1]];const R=ROLE[k];KIND[k]={...R,spr:L[0],tint:L[1]||undefined,shoot:L[2]==='shoot',school:k==='swarm'||L[2]==='school',diet:DIET[L[0]],
   hp:R.hp*(1+HPK*(n-1))*TOUGH(n)*AIW};const K=KIND[k];if(GROWN[k]){const path=growPath(Math.min(36,Math.round((1.5+(n-1)*2.7)*GROWN[k]+(k==='lord'?4:k==='apex'?2:0))));K.spr='$'+k;K.path=fitPath(path,n);K.gene=geneAt(K.path,n);K.rt=longer(K.path,n);K.tint=undefined;K.diet=K.gene.parts.map(w=>w.id);
    const f=tally(path);K.fx={};for(const q of EFX)if(f[q])K.fx[q]=Math.min(1.5,f[q])}else{K.diet=K.diet.map(o=>OD[o]);K.rt=longer([],n)}}KIND.lord.sk=M.sk}
@@ -375,7 +378,7 @@ const sizeR=l=>Math.max(23,44+(l-1)*4.3);
 const lvl=u=>u.player?clamp(fullPower(u)-G.base,1,10):u.cp-G.base;
 function sizeOf(u){return sizeR(lvl(u))/gm(sprOf(u))*(u.sj||1)}
 const dimOf=n=>DIM[n]||MDIM,gm=n=>GM[n]||78;
-function mk(kind,x,y){const K=KIND[kind],l=Math.round(rnd(K.cp[0],K.cp[1])),cp=Math.max(1,G.base+l),hp=K.hp*(1+(Math.max(1,Math.min(l,10))-1)*.028);
+function mk(kind,x,y){const K=KIND[kind],l=Math.round(rnd(K.cp[0],K.cp[1])),cp=Math.max(1,G.base+l),h0=K.hp*(1+(Math.max(1,Math.min(l,10))-1)*.028),hp=eqAI()?eqHp(K,cp-G.base,h0):h0;
  const u={id:G.nid++,kind,K,x,y,vx:0,vy:0,a:rnd(TAU),cp,hp,mhp:hp,sj:rnd(.95,1.05),org:{},off:{},ph:rnd(TAU),think:rnd(.4),mx:0,my:0,go:.4,wa:rnd(TAU),
   cd:0,wind:0,windT:0,rec:0,ch:2,rc:0,dash:0,inv:0,stun:0,slow:0,flash:0,hung:rnd(.7),calm:0,grab:null,by:null,tgt:null,flee:null,seen:0,xp:0,open:0,last:0,sk:3,fl:1,fx:null,_fo:null,_fv:null,hx:null,hy:null,far:false,cr:0,fl:undefined,s:undefined,want:undefined,fd:undefined,fleeT:undefined,hard:undefined,player:undefined,picks:undefined,pq:undefined,done:undefined,diet:undefined,kills:undefined,born:undefined,lv:undefined,path:undefined,acd:undefined,tk:undefined,wd:undefined,rageT:undefined,svT:undefined,fat:undefined,sT:undefined,slot:undefined,sk0:undefined,nick:undefined,ping:undefined,live:undefined,nom:undefined,xm:undefined,vt:undefined,_spk:undefined,_spp:undefined,_sp:undefined,trv:undefined,da:undefined,hitset:undefined,hitby:undefined,sq:undefined,sqa:undefined,hm:undefined,h7t:undefined,dead:undefined,dt:undefined,eater:undefined,aim:undefined,gulp:undefined,fz:undefined,fzt:undefined,ram:undefined,b7t:undefined,hitP:undefined,hurtT:undefined,zone:undefined,_kp:undefined,_kk:undefined,aiT:undefined,cast:undefined,n7:undefined,run7:undefined,c27:undefined,slow7:undefined,sx:undefined,fa:undefined,mv:undefined,sy:undefined,al:undefined,b8:undefined,tr7:undefined,curl:undefined,sh7:undefined,si:undefined,k7:undefined,nd7:undefined,two7:undefined,hide:undefined,lure:undefined,whipT:undefined,whipA:undefined,hd7:undefined,d7:undefined,zt:undefined,c7:undefined,jt7:undefined,weak:undefined,chl:undefined,ice:undefined,sym:undefined,rg7:undefined,b9:undefined,bk:undefined,rip:undefined,ript:undefined,n9:undefined,poi:undefined,shd:undefined,bm:undefined,wt:undefined,up:undefined,castAt:undefined,sh0:undefined,away:undefined};
  u.fx=K.fx||{};if(HARD[K.spr]||K.gene&&K.gene.parts.some(w=>w.id==='甲片'))u.hard=1;u.s=sizeOf(u);G.us.push(u);return u}
@@ -393,7 +396,8 @@ const gapOf=(a,b)=>lvl(a)-lvl(b);
 function press(by,u){const d=gapOf(by,u),k=Math.max(0,Math.abs(d)-1);return d<0?1/(1+.11*k*k+(k>4?.25*(k-4):0)*k):Math.min(2.3,1+.045*k*k)}
 // 打断对手出招：高你 4 级以上的打不断
 function halt(v){if(v.player)return;const q=CST&&CST.player?CST:plNear(v.x,v.y);if(!q||gapOf(v,q)<4)v.wind=0}
-const atk=u=>u.player?(20+(lvl(u)-1)*4/9)*(1+fv(u).V_atk)*(u.rageT>0?1+fv(u).V_rage:1):(u.kind==='lord'?21:u.kind==='apex'?20:11+clamp(u.cp-G.base,1,10)*.9)*(1+ATKK*(G.map-1))*TOUGH(G.map)*AIW;
+const aiAtk=u=>(u.kind==='lord'?21:u.kind==='apex'?20:11+clamp(u.cp-G.base,1,10)*.9)*(1+ATKK*(G.map-1))*TOUGH(G.map)*AIW;
+const atk=u=>u.player?(20+(lvl(u)-1)*4/9)*(1+fv(u).V_atk)*(u.rageT>0?1+fv(u).V_rage:1):eqAI()?eqAtk(u,aiAtk(u)):aiAtk(u);
 const heavy=u=>u.kind==='lord'||u.kind==='apex'||u.kind==='elite';
 const sprOf=u=>u.player?u.sk0||'$me':u.K.spr,partIn=(u,z)=>u.path?.find(c=>TREE[c.p].z===z);
 function dim(u){const d=dimOf(sprOf(u));return[d[0]*u.s,d[1]*u.s]}
@@ -452,16 +456,18 @@ function hurt(u,by,base,o={}){if(NETC){if(by===G.p&&u!==by)u.h7t=G.t;return 0}if
  if(u.hp<=0)die(u,by);return d}
 function die(u,by){if(u.dead)return;u.dead=true;u.dt=0;u.eater=by;if(u.by){u.by.grab=null;u.by=null}if(u.grab){u.grab.u.by=null;u.grab=null}
  burst(u.x,u.y,18,colOf(sprOf(u)),230);for(let i=0,n=heavy(u)?5:2;i<n;i++)crumb(u.x+rnd(-30,30),u.y+rnd(-30,30),Math.random()<.4);
- if(u.player){emit('die',{u,by});emit('dead',by,u);return}emit('die',{u,by});
+ if(u.player){emit('dead',by,u);if(!by.player||by===u){emit('die',{u,by});return}}emit('die',{u,by});
  if(u===G.lord){G.lord=null;for(const v of G.us)if(v.tmp)v.tgt=null;for(let i=0;i<4;i++)burst(u.x,u.y,30,[1,.8,.4],420);const hm=u.hm||{};plays(q=>{if(!hm[q.id]||G.t-hm[q.id]>60)return;if(capped(q))beat(q);else gain(q,u.K.xp*.5)})}
- else if(!u.tmp&&!u.player)G.respawn.push({k:u.kind,t:rnd(3,8)});
- if(by.player){by.kills++;by.gulp=1;by.fz=Math.min(5,(by.fz||0)+1);by.fzt=4.5;if(by.ch<2){if(slowMv(by))by.rc=Math.min(1,by.rc+.4);else by.ch++}for(const v of G.us)if(v!==by&&v!==u&&!v.dead&&v.kind!=='lord'){const d=dst(u,v)||1;if(d<260){const k=(1-d/260)*520;v.vx+=(v.x-u.x)/d*k;v.vy+=(v.y-u.y)/d*k;v.stun=Math.max(v.stun,.35);halt(v);v.sq=Math.max(v.sq||0,.7);v.sqa=Math.atan2(v.y-u.y,v.x-u.x)}}for(let i=0;i<0;i++){const a=rnd(TAU),v=rnd(90,330);G.fx.push({x:u.x+rnd(-20,20),y:u.y+rnd(-20,20),vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:rnd(9,19)*Math.min(1.3,u.s+.3),c:colOf(sprOf(u)),t:0,l:1.5,suck:by})}const diff=by.cp-u.cp,f=diff>4?Math.max(.4,1-(diff-4)*.12):1;if(u!==G.lord&&u.kind!=='lord')gain(by,(u.player?40+lvl(u)*6:u.K.xp)*f);by.hp=Math.min(by.mhp,by.hp+u.mhp*.16+4+by.mhp*fv(by).V_kill);by.rageT=5;kill7(by);if(capped(by)&&u.kind!=='lord')emit('capped',0,by);if(fv(by).F_bom&&!G.bm){G.bm=1;const d0=atk(by)*fv(by).V_bom;emit('burst',{x:u.x,y:u.y,r:170,el:'heat'});for(const v of G.us.slice())if(v!==u&&!v.player&&!v.dead&&dst(u,v)<170+dim(v)[1])hurt(v,by,d0,{flat:1,sk:1});G.bm=0}
+ else if(!u.tmp&&!u.player)G.respawn.push({k:u.kind,t:eqAI()?rnd(.3,1.2):rnd(3,8)});
+ if(by.player){by.kills++;by.gulp=1;by.fz=Math.min(5,(by.fz||0)+1);by.fzt=4.5;if(by.ch<2){if(slowMv(by))by.rc=Math.min(1,by.rc+.4);else by.ch++}for(const v of G.us)if(v!==by&&v!==u&&!v.dead&&v.kind!=='lord'){const d=dst(u,v)||1;if(d<260){const k=(1-d/260)*520;v.vx+=(v.x-u.x)/d*k;v.vy+=(v.y-u.y)/d*k;v.stun=Math.max(v.stun,.35);halt(v);v.sq=Math.max(v.sq||0,.7);v.sqa=Math.atan2(v.y-u.y,v.x-u.x)}}for(let i=0;i<0;i++){const a=rnd(TAU),v=rnd(90,330);G.fx.push({x:u.x+rnd(-20,20),y:u.y+rnd(-20,20),vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:rnd(9,19)*Math.min(1.3,u.s+.3),c:colOf(sprOf(u)),t:0,l:1.5,suck:by})}const diff=by.cp-u.cp,f=diff>4?Math.max(.4,1-(diff-4)*.12):1;if(u!==G.lord&&u.kind!=='lord')gain(by,killXp(by,u,(u.player?40+lvl(u)*6:u.K.xp)*f));by.hp=Math.min(by.mhp,by.hp+u.mhp*.16+4+by.mhp*fv(by).V_kill);by.rageT=5;kill7(by);if(capped(by)&&u.kind!=='lord')emit('capped',0,by);if(fv(by).F_bom&&!G.bm){G.bm=1;const d0=atk(by)*fv(by).V_bom;emit('burst',{x:u.x,y:u.y,r:170,el:'heat'});for(const v of G.us.slice())if(v!==u&&!v.player&&!v.dead&&dst(u,v)<170+dim(v)[1])hurt(v,by,d0,{flat:1,sk:1});G.bm=0}
   for(const o of u.player?[]:[...u.K.diet,...(EDIET[u.K.spr]||[]),...u.K.diet.map(o=>TREE[o].el)])by.diet[o]=Math.min(5,(by.diet[o]||0)+1);emit('kill',u,by)}
  else{by.hung=0;by.hp=Math.min(by.mhp,by.hp+u.mhp*.4);by.tgt=null;grow(by,u.K.xp||20)}}
 function grow(u,x){u.xp+=x;if(u.xp>60&&u.cp<G.base+u.K.cp[1]){u.xp=0;u.cp++;u.mhp*=1.05;u.hp=Math.min(u.mhp,u.hp+20);u.s=sizeOf(u)}} // AI 也会成长
 // 本图满级（第 10 级）：不再涨经验，只有打败霸主才会升级过图
 const capped=p=>!p.up&&p.lv-G.base>=10;
 function beat(p){if(p.up||p.dead)return;p.up=1;p.xp=0;p.lv=G.base+11;stats(p);p.hp=p.mhp;emit('win',0,p)}
+// 在线模式：打败和自己同级的敌人，至少升一级；高级的更多，低级的按比例少一些
+function killXp(p,u,x){if(!eqAI()||p.up||p.lv-G.base>=10)return x;const d=u.cp-p.cp,need=XP_LV[p.lv-G.base-1];return Math.max(x,need*(d>=0?1+.3*Math.min(d,5):[.6,.4,.25][-d-1]||.15))}
 function gain(p,x){if(p.up||p.dead||capped(p))return;p.xp+=x*(1+fv(p).V_xp);while(!p.up&&p.xp>=XP_LV[p.lv-G.base-1]){p.xp-=XP_LV[p.lv-G.base-1];p.lv++;stats(p);p.hp=Math.min(p.mhp,p.hp+p.mhp*.12);const l=p.lv-G.base;p.done=l<3?0:l<6?1:l<9?2:3;
   emit('lvup',p.lv,p);if(PICK_AT[l]){p.pq.push(PICK_AT[l]);p.picks=p.pq.length;emit('pick',PICK_AT[l],p)}if(l===10){p.xp=0;callLord(p);break}}}
 function callLord(p){if(G.lord)return;const a=rnd(TAU),d=720;let x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d;const r=HY(x,y);if(r>WORLD-200){x*=-.3;y*=-.3}G.lord=mk('lord',x,y);G.lord.seen=99;emit('lord')}
@@ -833,7 +839,7 @@ const DIM0={...DIM},GM0={...GM};let CUR=null;
 function useRoom(m){if(CUR===m)return;if(CUR){const c=CUR;c.KIND=KIND;c.HN=HN;c.SN=SN;c.rxT=rxT;c.rxN=rxN;c.XD=XD}CUR=m;if(m){G=m.G;KIND=m.KIND;DIM=m.DIM;GM=m.GM;JOBS=m.JOBS;HT=m.HT;HN=m.HN;SN=m.SN;rxT=m.rxT;rxN=m.rxN;XD=m.XD}CST=null}
 function createServer(send,onNext){const ME={G:newG(),KIND:{},DIM:{...DIM0},GM:{...GM0},JOBS:[],HT:new Float64Array(64),HN:0,SN:0,rxT:0,rxN:0,XD:[]},api=createRoom(send,onNext);for(const k of Object.keys(api)){const d=Object.getOwnPropertyDescriptor(api,k);if(typeof d.value!=='function')continue;const f=d.value;api[k]=(a,b,c,e)=>{const p=CUR;useRoom(ME);try{return f(a,b,c,e)}finally{if(p!==ME)useRoom(p)}}}
  return Object.defineProperties(api,{G:{get:()=>ME.G},t:{get:()=>ME.G.t}})}
-function balance(pn){const A=G.us.filter(u=>!u.player&&!u.dead&&!u.tmp&&u.kind!=='lord'),R=G.respawn,n={};let base=0;for(const k in KIND)if(KIND[k].n&&k!=='lord'){base+=KIND[k].n;n[k]=0}const want=Math.max(Math.min(20,base),base-pn);for(const u of A)if(u.kind in n)n[u.kind]++;for(const q of R)if(q.k in n)n[q.k]++;
+function balance(pn){const A=G.us.filter(u=>!u.player&&!u.dead&&!u.tmp&&u.kind!=='lord'),R=G.respawn,n={};let base=0;for(const k in KIND)if(KIND[k].n&&k!=='lord'){base+=KIND[k].n;n[k]=0}const want=Math.max(0,100-pn-(G.lord?1:0));for(const u of A)if(u.kind in n)n[u.kind]++;for(const q of R)if(q.k in n)n[q.k]++;
  const over=k=>n[k]-KIND[k].n*want/base;let d=A.length+R.length-want;const ks=Object.keys(n);
  for(let c=0;d>0&&c<6;c++,d--){const k=ks.reduce((a,b)=>over(b)>over(a)?b:a),i=R.findIndex(q=>q.k===k);if(i>=0){R.splice(i,1);n[k]--;continue}const hid=u=>!u.dead&&!u.by&&!u.grab&&(u.far||plD(u.x,u.y)>760),u=A.find(u=>u.kind===k&&hid(u))||A.find(hid);if(!u)break;if(u.kind!==k){n[k]++;n[u.kind]--}u.dead=true;u.dt=9;u.eater=null;n[k]--}
  for(let c=0;d<0&&c<6;c++,d++){const k=ks.reduce((a,b)=>over(b)<over(a)?b:a);R.push({k,t:rnd(.5,3)});n[k]++}}
