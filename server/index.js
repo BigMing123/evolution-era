@@ -8,13 +8,18 @@ const rooms=[],conns=new Map(),chars=new Map(),bySlot=new Map();let nid=0,nslot=
 const toSlot=(slot,str)=>bySlot.get(slot)?.conn?.send(str);
 function roomFor(map){let r=rooms.find(r=>r.map===map&&r.s.size<MAXP);if(r)return r;r={map,idle:0};r.s=createRoom(toSlot,slot=>{const h=bySlot.get(slot);if(h){const a=keep(h);out(h);place(h,a)}});r.s.open(map);if(BOTS)r.s.bots(BOTS);rooms.push(r);return r}
 // 角色：进场 / 存档 / 离场。存档内容全部由服务器自己算，手机改不了
-// pt：这一局玩了多少秒（在场上才算，回主界面就停）。排行榜出来之前的老进度没有计时，记 null，不参加排行
-function place(h,a){h.pt=a?a.pt??null:0;h.won=false;h.slot=++nslot;h.saveT=10;h.away=0;h.room=roomFor(a?.map||1);chars.set(h.key,h);bySlot.set(h.slot,h);h.room.s.enter(h.slot,h.name,a?.me)}
+// pt：这一局玩了多少秒（在场上才算，回主界面就停）。死了不重置，继续往后走。排行榜出来之前的老进度没有计时，记 null，不参加排行
+function place(h,a){h.pt=a?a.pt??null:0;h.won=h.told=false;h.slot=++nslot;h.saveT=10;h.away=0;h.room=roomFor(a?.map||1);chars.set(h.key,h);bySlot.set(h.slot,h);h.room.s.enter(h.slot,h.name,a?.me)}
 function keep(h){const a=h.room.s.save(h.slot);if(a===undefined)return null;if(a===null){store.del(h.key);return null}a.pt=h.pt===null?null:Math.round(h.pt*100)/100;store.put(h.key,h.name,a);return a}
 function out(h){h.room.s.drop(h.slot);bySlot.delete(h.slot);chars.delete(h.key)}
 // 打过最后一只霸主的那一刻就记成绩
-let topL=null;function clock(dt){for(const h of chars.values()){if(h.won||h.pt===null)continue;const w=h.room.s.won(h.slot);if(!w){h.pt+=dt;continue}h.won=true;try{const t=Math.round(h.pt*100)/100;store.clear(h.key,h.name,t,w);topL=null;const b=store.best(h.key);h.conn?.send(JSON.stringify({k:'rank',t,n:b[0],b:b[1]}))}catch(e){console.error('记成绩出错',e.message)}}}
-function top(c){topL??=store.top();const h=c.key&&chars.get(c.key),a=!c.key||h?null:store.get(c.key);return JSON.stringify({k:'top',l:topL.map(r=>({...r,k:undefined})),me:topL.findIndex(r=>r.k===c.key),my:c.key?store.best(c.key):null,cur:h?h.won?0:h.pt:a?a.pt??null:0})}
+const tell=(h,on)=>h.conn?.send(JSON.stringify({k:'time',t:h.pt,on}));
+let topL=null;function clock(dt){for(const h of chars.values()){if(h.won)continue;if(!h.told){h.told=true;tell(h,1)}if(h.pt===null)continue;const w=h.room.s.won(h.slot);if(!w){h.pt+=dt;continue}h.won=true;tell(h,0);try{const t=Math.round(h.pt*100)/100;const o=store.best(h.key),n=store.clear(h.key,h.name,t,w);topL=null;h.conn?.send(JSON.stringify({k:'rank',t,n,old:o?o[1]:0}))}catch(e){console.error('记成绩出错',e.message)}}}
+// 单机通关的成绩：手机传上来用时和进化路线。路线必须是游戏里走得出来的，面板由服务器自己算
+let calc=null;function solo(c,m){const no=()=>c.send('{"k":"rank","solo":1,"n":0}'),t=Math.round(+m.t*100)/100,p=m.p;if(!(t>=300&&t<1e7)||!Array.isArray(p)||p.length<30||p.length>36)return no();
+ if(!calc){calc=createRoom(()=>{},()=>{});calc.open(12)}let w=null;try{calc.enter(1,'x',{path:p,pq:[],lv:120,xp:0,hp:100,fat:0,done:3,kills:0,diet:{},tk:{},acd:{}});w=calc.won(1,true)}catch{}finally{calc.drop(1)}
+ if(!w||w.p.length!==p.length||w.p.some((q,i)=>q.p!==p[i]?.p||q.o!==p[i]?.o))return no();const o=store.best(c.key),n=store.clear(c.key,c.name,t,w);topL=null;c.send(JSON.stringify({k:'rank',solo:1,t,n,old:o?o[1]:0}))}
+function top(c){topL??=store.top();const h=c.key&&chars.get(c.key),a=!c.key||h?null:store.get(c.key);return JSON.stringify({k:'top',l:topL.map(r=>({...r,k:undefined,me:r.k===c.key?1:undefined})),my:c.key?store.best(c.key):null,cur:h?h.won?0:h.pt:a?a.pt??null:0})}
 const info=a=>JSON.stringify(a?{k:'me',map:a.map,lv:a.me.lv||a.map*10-9}:{k:'me'});
 function done(h){let a=null;try{a=keep(h)}finally{out(h)}for(const c of conns.values())if(c.key===h.key&&!c.ch)c.send(info(a))}
 // 退出：刚挨过打就多留 5 秒，期间被吃掉按死亡算；否则马上离场
@@ -24,15 +29,16 @@ function onMsg(c,str){let m;try{m=JSON.parse(str)}catch{return}if(!m||typeof m!=
  if(m.k==='ping')c.send(JSON.stringify({k:'pong',t:m.t,n:conns.size}));
  else if(m.k==='auth'){if(c.key||typeof m.id!=='string'||!/^[0-9a-f]{40}$/.test(m.id))return;c.key=store.key(m.id);c.name=clean(m.name);const h=chars.get(c.key);c.send(info(h?h.room.s.save(h.slot):store.get(c.key)))}
  else if(m.k==='join'){if(!c.key||c.ch)return;let h=chars.get(c.key);if(h&&!h.conn&&h.room.s.dead(h.slot)){done(h);h=null}
-  if(h){if(h.conn){h.conn.ch=null;h.conn.send('{"k":"out"}')}h.conn=c;c.ch=h;h.away=0;h.name=c.name;h.room.s.back(h.slot,h.name)}else{h={key:c.key,name:c.name,conn:c};c.ch=h;place(h,store.get(c.key))}}
+  if(h){if(h.conn){h.conn.ch=null;h.conn.send('{"k":"out"}')}h.conn=c;c.ch=h;h.away=0;h.name=c.name;h.told=false;h.room.s.back(h.slot,h.name)}else{h={key:c.key,name:c.name,conn:c};c.ch=h;place(h,store.get(c.key))}}
  else if(m.k==='leave')quit(c);
  else if(m.k==='top'){const t=Date.now();if(t-(c.topT||0)<400)return;c.topT=t;c.send(top(c))}
+ else if(m.k==='solo'){const t=Date.now();if(!c.key||t-(c.soloT||0)<1500)return;c.soloT=t;try{solo(c,m)}catch(e){console.error('单机成绩出错',e.message)}}
  else if(m.k==='name'){if(c.key&&!c.ch)c.name=clean(m.name)}
  // 新游戏：清掉在线进度，从第 1 图 1 级重来
  else if(m.k==='new'){if(!c.key||c.ch)return;const h=chars.get(c.key);if(h){if(h.conn){h.conn.ch=null;h.conn.send('{"k":"out"}')}out(h)}store.del(c.key);c.send(info(null))}
  else if(c.ch)try{c.ch.room.s.msg(c.ch.slot,str)}catch(e){console.error('消息出错',e.message)}}
 // 每个在线角色 10 秒存一次；退出后还留在场上的，到时间或被吃掉就结算
-function saves(dt){for(const h of[...chars.values()])try{if(!h.conn){if((h.away-=dt)<=0||h.room.s.dead(h.slot))done(h)}else if((h.saveT-=dt)<=0){h.saveT=10;keep(h)}}catch(e){console.error('存档出错',e.message)}}
+function saves(dt){for(const h of[...chars.values()])try{if(!h.conn){if((h.away-=dt)<=0||h.room.s.dead(h.slot))done(h)}else if((h.saveT-=dt)<=0){h.saveT=10;keep(h);if(!h.won)tell(h,1)}}catch(e){console.error('存档出错',e.message)}}
 function bye(){for(const h of chars.values())try{keep(h)}catch(e){console.error(e.message)}store.close();process.exit(0)}
 process.on('SIGTERM',bye);process.on('SIGINT',bye);
 // 负载：每 2 秒看一次处理器用了几成，忙就让怪算得粗一点，闲了自动恢复
