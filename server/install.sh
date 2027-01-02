@@ -56,6 +56,7 @@ chmod +x /usr/local/bin/evo-update
 printf '[Unit]\nDescription=Evolution Era update\n[Service]\nType=oneshot\nExecStart=/usr/local/bin/evo-update\n' > /etc/systemd/system/evo-update.service
 printf '[Unit]\nDescription=Evolution Era update timer\n[Timer]\nOnBootSec=3min\nOnUnitActiveSec=5min\n[Install]\nWantedBy=timers.target\n' > /etc/systemd/system/evo-update.timer
 ufw allow OpenSSH >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 443 >/dev/null; ufw --force enable >/dev/null
+bash $APP/server/tune.sh || true
 systemctl daemon-reload; systemctl enable -q evo evo-update.timer caddy; systemctl restart evo caddy; systemctl start evo-update.timer
 for i in $(seq 1 40); do curl -fsS -m 5 "https://$DOMAIN/health" && break; sleep 3; done
 echo; echo "== 完成：https://$DOMAIN   游戏服务器地址：wss://$DOMAIN/ws"
