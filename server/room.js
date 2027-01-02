@@ -410,8 +410,8 @@ const ENV=['calm','light','cover','whirl','stream','cold','jet','hypo','vent','b
 const streamAt=y=>{const v=Math.sin(y*.0026+1);return Math.abs(v)<.45?0:(Math.abs(v)-.45)/.55*Math.sign(v)}; // 正：向右，负：向左
 const swellNow=()=>Math.sin(G.t*.85);
 const ventOn=z=>(G.t+z.ph)%5.5<1.6,ventWarn=z=>{const k=(G.t+z.ph)%5.5;return k>4.2?(k-4.2)/1.3:0},jetPh=z=>((G.t+z.ph)%4)/4;
-// 漩涡不会一直待在一个地方：每个地方先转起来 2 秒不吸人（提示），总共 50 秒就散掉，空 25 秒以上再来；各处时间错开。只看时间算，联机两边自动一致
-const WON=50,WPER=78,whirlC=z=>(G.t+(z.id*.618034%1)*WPER)%WPER,whirlVis=z=>{const c=whirlC(z);return c>=WON?0:Math.min(1,c/2.5,(WON-c)/3)},whirlPull=z=>{const c=whirlC(z);return c>=WON||c<2?0:Math.min(1,(c-2)/2,(WON-c)/3)};
+// 漩涡不会一直待在一个地方：每个地方先转起来 2 秒不吸人（提示），总共 15 秒就散掉，空 8 秒多再来；各处时间错开。只看时间算，联机两边自动一致
+const WON=15,WPER=23.4,whirlC=z=>(G.t+(z.id*.618034%1)*WPER)%WPER,whirlVis=z=>{const c=whirlC(z);return c>=WON?0:Math.min(1,c/2.5,(WON-c)/3)},whirlPull=z=>{const c=whirlC(z);return c>=WON||c<2?0:Math.min(1,(c-2)/2,(WON-c)/3)};
 function mkZones(){G.zones=[];const e=G.env=ENV[G.map-1];if(['calm','stream','swell'].includes(e))return;const safe=e==='light'||e==='cover';
  for(let i=0,t=0;i<(e==='whirl'?20:13)&&t<(e==='whirl'?1500:400);t++){const a=rnd(TAU),R=i?Math.sqrt(rnd(.03,1))*(WORLD-380):rnd(560,700),r=e==='jet'?rnd(230,290):rnd(250,370),x=Math.cos(a)*R,y=Math.sin(a)*R;if((i||!safe)&&HY(x,y)<r+(safe?80:200)||G.zones.some(z=>HY(z.x-x,z.y-y)<z.r+r+120))continue;G.zones.push({k:e,x,y,r,ph:rnd(6),id:i++})}}
 function envStep(DT){const env=G.env,all=G.us;if(!G.zones.length)return;for(const u of all){const e=slow(u);if(e>1&&(SN+u.id)%e)continue;const dt=DT*e;u.zone=null;if(u.dead)continue;for(const z of G.zones){const dx=u.x-z.x,dy=u.y-z.y,d2=dx*dx+dy*dy;if(d2>z.r*z.r)continue;const d=Math.sqrt(d2)||1;const wp=e==='whirl'?whirlPull(z):1;if(!wp)continue;u.zone=z;const k=1-d/z.r,big=u.kind==='lord'?.35:1;
