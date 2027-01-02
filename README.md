@@ -1,4 +1,4 @@
-# Evolution Era / 进化纪元
+# EvoZoa / 进化纪元
 
 A darkfield-microscope eco roguelike in plain JavaScript + WebGL2. Single player, English / 中文.
 

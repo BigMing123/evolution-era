@@ -27,7 +27,7 @@ $DOMAIN$EXTRA {
 C
 cat > /etc/systemd/system/evo.service <<C
 [Unit]
-Description=Evolution Era server
+Description=EvoZoa server
 After=network-online.target
 Wants=network-online.target
 [Service]
@@ -53,8 +53,8 @@ set -e; cd /opt/evo; a=$(git rev-parse HEAD:server); git fetch -q --depth 1 orig
 if [ "$a" != "$b" ]; then /usr/local/bin/node --check server/index.js && systemctl restart evo && echo "已更新并重启"; fi
 C
 chmod +x /usr/local/bin/evo-update
-printf '[Unit]\nDescription=Evolution Era update\n[Service]\nType=oneshot\nExecStart=/usr/local/bin/evo-update\n' > /etc/systemd/system/evo-update.service
-printf '[Unit]\nDescription=Evolution Era update timer\n[Timer]\nOnBootSec=3min\nOnUnitActiveSec=5min\n[Install]\nWantedBy=timers.target\n' > /etc/systemd/system/evo-update.timer
+printf '[Unit]\nDescription=EvoZoa update\n[Service]\nType=oneshot\nExecStart=/usr/local/bin/evo-update\n' > /etc/systemd/system/evo-update.service
+printf '[Unit]\nDescription=EvoZoa update timer\n[Timer]\nOnBootSec=3min\nOnUnitActiveSec=5min\n[Install]\nWantedBy=timers.target\n' > /etc/systemd/system/evo-update.timer
 ufw allow OpenSSH >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 443 >/dev/null; ufw --force enable >/dev/null
 bash $APP/server/tune.sh || true
 systemctl daemon-reload; systemctl enable -q evo evo-update.timer caddy; systemctl restart evo caddy; systemctl start evo-update.timer
