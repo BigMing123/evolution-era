@@ -911,6 +911,6 @@ let BUF=Buffer.allocUnsafe(65536);const i16=v=>v<-32767?-32767:v>32767?32767:Mat
   // 倒下 3 秒后，从这张图的起点等级重来；模拟玩家过关后换一个新人进来
   for(const c of C.values()){const p=c.u;if(c.away)continue;if(p.dead&&(c.rt=(c.rt??3)-1/30)<=0){c.rt=undefined;const path=p.path.slice(0,(G.map-1)*3);leave(p);spawn(c,path,1);if(!c.bot){fill(c.u,path);hello(c,1)}}
    else if(p.up){p.inv=9;if(c.bot&&(c.rt=(c.rt??2)-1/30)<=0){c.rt=undefined;leave(p);botJoin(c.slot)}}}}
- return{msg,open,enter,drop,save,hot,dead,away,back,bots(n){for(let i=0;i<n;i++)botJoin(9000+i)},get size(){let n=0;for(const c of C.values())if(!c.bot)n++;return n},run(dt){acc+=dt;let n=0;while(acc>=1/30&&n++<2){acc-=1/30;if(C.size)one()}if(acc>=1/30)acc=0},get G(){return G},C,get t(){return G.t}}}
+ return{msg,won(slot){const p=C.get(slot)?.u;if(!p||!p.up||G.map<MAPN)return null;const r=(v,n=4)=>+v.toFixed(n);return{p:p.path.slice(),lv:G.base+10,st:[Math.round(atk(p)),Math.round(p.mhp),r(V(p,'def')),r(V(p,'spd')),r(.8/p.mhp+V(p,'reg'),5),r(jetK(p))],sk:sk27(p),sl:lv27(p),ab:[...sp27(p)],fx:Object.fromEntries(Object.entries(p.fx).map(([k,v])=>[k,r(v)]))}},open,enter,drop,save,hot,dead,away,back,bots(n){for(let i=0;i<n;i++)botJoin(9000+i)},get size(){let n=0;for(const c of C.values())if(!c.bot)n++;return n},run(dt){acc+=dt;let n=0;while(acc>=1/30&&n++<2){acc-=1/30;if(C.size)one()}if(acc>=1/30)acc=0},get G(){return G},C,get t(){return G.t}}}
 
 module.exports=createServer;module.exports.lod=n=>{LOD=n};

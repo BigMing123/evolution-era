@@ -8,9 +8,13 @@ const rooms=[],conns=new Map(),chars=new Map(),bySlot=new Map();let nid=0,nslot=
 const toSlot=(slot,str)=>bySlot.get(slot)?.conn?.send(str);
 function roomFor(map){let r=rooms.find(r=>r.map===map&&r.s.size<MAXP);if(r)return r;r={map,idle:0};r.s=createRoom(toSlot,slot=>{const h=bySlot.get(slot);if(h){const a=keep(h);out(h);place(h,a)}});r.s.open(map);if(BOTS)r.s.bots(BOTS);rooms.push(r);return r}
 // 角色：进场 / 存档 / 离场。存档内容全部由服务器自己算，手机改不了
-function place(h,a){h.slot=++nslot;h.saveT=10;h.away=0;h.room=roomFor(a?.map||1);chars.set(h.key,h);bySlot.set(h.slot,h);h.room.s.enter(h.slot,h.name,a?.me)}
-function keep(h){const a=h.room.s.save(h.slot);if(a===undefined)return null;if(a===null){store.del(h.key);return null}store.put(h.key,h.name,a);return a}
+// pt：这一局玩了多少秒（在场上才算，回主界面就停）。排行榜出来之前的老进度没有计时，记 null，不参加排行
+function place(h,a){h.pt=a?a.pt??null:0;h.won=false;h.slot=++nslot;h.saveT=10;h.away=0;h.room=roomFor(a?.map||1);chars.set(h.key,h);bySlot.set(h.slot,h);h.room.s.enter(h.slot,h.name,a?.me)}
+function keep(h){const a=h.room.s.save(h.slot);if(a===undefined)return null;if(a===null){store.del(h.key);return null}a.pt=h.pt===null?null:Math.round(h.pt*100)/100;store.put(h.key,h.name,a);return a}
 function out(h){h.room.s.drop(h.slot);bySlot.delete(h.slot);chars.delete(h.key)}
+// 打过最后一只霸主的那一刻就记成绩
+let topL=null;function clock(dt){for(const h of chars.values()){if(h.won||h.pt===null)continue;const w=h.room.s.won(h.slot);if(!w){h.pt+=dt;continue}h.won=true;try{const t=Math.round(h.pt*100)/100;store.clear(h.key,h.name,t,w);topL=null;const b=store.best(h.key);h.conn?.send(JSON.stringify({k:'rank',t,n:b[0],b:b[1]}))}catch(e){console.error('记成绩出错',e.message)}}}
+function top(c){topL??=store.top();const h=c.key&&chars.get(c.key),a=!c.key||h?null:store.get(c.key);return JSON.stringify({k:'top',l:topL.map(r=>({...r,k:undefined})),me:topL.findIndex(r=>r.k===c.key),my:c.key?store.best(c.key):null,cur:h?h.won?0:h.pt:a?a.pt??null:0})}
 const info=a=>JSON.stringify(a?{k:'me',map:a.map,lv:a.me.lv||a.map*10-9}:{k:'me'});
 function done(h){let a=null;try{a=keep(h)}finally{out(h)}for(const c of conns.values())if(c.key===h.key&&!c.ch)c.send(info(a))}
 // 退出：刚挨过打就多留 5 秒，期间被吃掉按死亡算；否则马上离场
@@ -22,6 +26,7 @@ function onMsg(c,str){let m;try{m=JSON.parse(str)}catch{return}if(!m||typeof m!=
  else if(m.k==='join'){if(!c.key||c.ch)return;let h=chars.get(c.key);if(h&&!h.conn&&h.room.s.dead(h.slot)){done(h);h=null}
   if(h){if(h.conn){h.conn.ch=null;h.conn.send('{"k":"out"}')}h.conn=c;c.ch=h;h.away=0;h.name=c.name;h.room.s.back(h.slot,h.name)}else{h={key:c.key,name:c.name,conn:c};c.ch=h;place(h,store.get(c.key))}}
  else if(m.k==='leave')quit(c);
+ else if(m.k==='top'){const t=Date.now();if(t-(c.topT||0)<400)return;c.topT=t;c.send(top(c))}
  else if(m.k==='name'){if(c.key&&!c.ch)c.name=clean(m.name)}
  // 新游戏：清掉在线进度，从第 1 图 1 级重来
  else if(m.k==='new'){if(!c.key||c.ch)return;const h=chars.get(c.key);if(h){if(h.conn){h.conn.ch=null;h.conn.send('{"k":"out"}')}out(h)}store.del(c.key);c.send(info(null))}
@@ -33,7 +38,7 @@ process.on('SIGTERM',bye);process.on('SIGINT',bye);
 // 负载：每 2 秒看一次处理器用了几成，忙就让怪算得粗一点，闲了自动恢复
 const LV=[2,3,4,6];let span=0,load=0,lod=2,calm=0,elu=performance.eventLoopUtilization();
 let last=process.hrtime.bigint();
-setInterval(()=>{const n=process.hrtime.bigint(),dt=Math.min(.25,Number(n-last)/1e9);last=n;for(let i=rooms.length-1;i>=0;i--){const r=rooms[i];if(!r.s.size){if((r.idle+=dt)>30)rooms.splice(i,1);continue}r.idle=0;try{r.s.run(dt)}catch(e){console.error('房间出错',e);for(const h of[...chars.values()])if(h.room===r){if(h.conn){h.conn.ch=null;h.conn.close()}bySlot.delete(h.slot);chars.delete(h.key)}rooms.splice(i,1)}}saves(dt);if((span+=dt)>=2){span=0;const e=performance.eventLoopUtilization(),u=performance.eventLoopUtilization(e,elu).utilization;elu=e;load+=(u-load)*.5;
+setInterval(()=>{const n=process.hrtime.bigint(),dt=Math.min(.25,Number(n-last)/1e9);last=n;for(let i=rooms.length-1;i>=0;i--){const r=rooms[i];if(!r.s.size){if((r.idle+=dt)>30)rooms.splice(i,1);continue}r.idle=0;try{r.s.run(dt)}catch(e){console.error('房间出错',e);for(const h of[...chars.values()])if(h.room===r){if(h.conn){h.conn.ch=null;h.conn.close()}bySlot.delete(h.slot);chars.delete(h.key)}rooms.splice(i,1)}}clock(dt);saves(dt);if((span+=dt)>=2){span=0;const e=performance.eventLoopUtilization(),u=performance.eventLoopUtilization(e,elu).utilization;elu=e;load+=(u-load)*.5;
  if(load>.82&&lod<6)lod=LV[LV.indexOf(lod)+1];else if(load<.62&&lod>2&&++calm>=3){lod=LV[LV.indexOf(lod)-1];calm=0}if(load>=.62)calm=0;createRoom.lod(lod)}},1000/60);
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.png':'image/png','.bin':'application/octet-stream'};
 const web=http.createServer((q,s)=>{let u;try{u=decodeURIComponent(q.url.split('?')[0])}catch{s.statusCode=400;s.end();return}if(u==='/health'){s.end(JSON.stringify({ok:true,people:conns.size,accounts:store.count,load:Math.round(load*100),lod,memory:Math.round(process.memoryUsage().rss/1e6),rooms:rooms.map(r=>[r.map,r.s.size])}));return}
